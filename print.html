@@ -68,7 +68,7 @@ button.link{background:none;color:var(--accent);padding:0;font-weight:600;font-s
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 
 <script type="module">
-import { FACES, tagFor } from './lib/cube.js';
+import { FACES, tagFor } from './lib/cube.js?v=3';
 const $ = id => document.getElementById(id);
 const msg = (t, err) => { $('msg').textContent = t; $('msg').className = 'small' + (err ? ' err' : ''); };
 
@@ -162,11 +162,11 @@ function drawCube(doc, P, S, m, bottomQR){
     for(let y = 0; y < 6; y++){ let x = 0; while(x < 6){ if(code[y*6 + x] === '1'){ let x2 = x; while(x2 < 6 && code[y*6 + x2] === '1') x2++;
       doc.rect(ox + (x+1)*cell - e, oy + (y+1)*cell - e, (x2 - x)*cell + 2*e, cell + 2*e, 'F'); x = x2; } else x++; } }
     if(f.tag.s < 0.7){
-      // side face: University logo and subject name in the space under the tag
-      const top = oy + T + S * 0.06;
-      if(logo){ const w = S * 0.62, h = w * logo.height / logo.width; doc.addImage(logo, 'PNG', fx + (S - w) / 2, top, w, h, 'uop-logo', 'FAST'); }
-      doc.setFont('times', 'bold'); doc.setTextColor(20); doc.setFontSize(S * 0.39);
-      doc.text(brand.subject || 'Chemistry', fx + S/2, fy + S * 0.94, {align:'center'});
+      // branded face: University logo and subject name in the space under the tag
+      const top = oy + T + S * 0.045;
+      if(logo){ const w = S * 0.46, h = w * logo.height / logo.width; doc.addImage(logo, 'PNG', fx + (S - w) / 2, top, w, h, 'uop-logo', 'FAST'); }
+      doc.setFont('times', 'bold'); doc.setTextColor(20); doc.setFontSize(S * 0.27);
+      doc.text(brand.subject || 'Chemistry', fx + S/2, fy + S * 0.935, {align:'center'});
       doc.setFont('helvetica', 'normal');
     }else{
       text(doc, `${m.name} · ${f.name.toLowerCase()}`, fx + 1.4, fy + S - 1.4, lp, 165);

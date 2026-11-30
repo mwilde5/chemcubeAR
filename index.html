@@ -118,8 +118,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { solveCubePose, refineCorners, cubeOfTag, faceOfTag, MAX_CUBES } from './lib/cube.js';
-import { createShowcase } from './lib/showcase.js';
+import { solveCubePose, refineCorners, cubeOfTag, faceOfTag, MAX_CUBES } from './lib/cube.js?v=3';
+import { createShowcase } from './lib/showcase.js?v=3';
 
 const SMOOTH = 0.5;       // 0 = raw tracking, 0.95 = very smooth
 const $ = id => document.getElementById(id);
