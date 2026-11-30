@@ -56,6 +56,15 @@ button:disabled{opacity:.45;cursor:default}
           <label class="stack">Edge <b id="edgeVal"></b><input type="range" id="edge" min="25" max="100" step="1" value="50"></label>
           <label class="stack">Inlay depth <b id="depthVal"></b><input type="range" id="depth" min="0.4" max="2" step="0.2" value="0.6"></label>
         </div>
+        <label><input type="checkbox" id="textured"> Textured: the black isn't flush with the surface</label>
+        <div id="texOpts" style="display:grid;gap:10px" hidden>
+          <div class="row">
+            <label><input type="radio" name="finish" value="recessed" checked> Set into the surface</label>
+            <label><input type="radio" name="finish" value="raised"> Standing proud</label>
+          </div>
+          <label class="stack">Step height <b id="reliefVal"></b><input type="range" id="relief" min="0.2" max="1.2" step="0.1" value="0.4"></label>
+          <p class="small">The bottom face stays flat so the cube sits flat on the plate. No supports are needed either way.</p>
+        </div>
         <label class="stack">Bottom face
           <select id="bottom"><option value="qr">QR code that opens the viewer</option><option value="tag">Tag</option><option value="plain">Plain</option></select>
         </label>
@@ -115,7 +124,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import Module from 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js';
 import { FACES } from './lib/cube.js?v=7';
-import { buildCube, toSTL, to3MF } from './lib/cube3d.js?v=8';
+import { buildCube, toSTL, to3MF } from './lib/cube3d.js?v=9';
 
 const $ = id => document.getElementById(id);
 const status = (t, err) => { $('status').textContent = t; $('status').className = 'status' + (err ? ' err' : ''); };
@@ -143,15 +152,17 @@ Promise.all([
 const opt = () => ({
   cube: $('cube').value === 'other' ? Math.max(1, Math.min(97, Math.round(+$('other').value || 1))) : +$('cube').value,
   edge: +$('edge').value, depth: +$('depth').value, bottom: $('bottom').value,
+  finish: $('textured').checked ? document.querySelector('input[name=finish]:checked').value : 'flush', relief: +$('relief').value,
   logoOn: $('logoOn').checked, colours: +$('colours').value, size: +$('size').value / 100, text: $('logoText').value.trim(),
 });
 function syncLabels(){
-  $('edgeVal').textContent = $('edge').value + ' mm'; $('depthVal').textContent = (+$('depth').value).toFixed(1) + ' mm'; $('sizeVal').textContent = $('size').value + '%';
+  $('edgeVal').textContent = $('edge').value + ' mm'; $('depthVal').textContent = (+$('depth').value).toFixed(1) + ' mm'; $('sizeVal').textContent = $('size').value + '%'; $('reliefVal').textContent = (+$('relief').value).toFixed(1) + ' mm'; $('texOpts').hidden = !$('textured').checked;
   $('otherRow').hidden = $('cube').value !== 'other'; $('logoOpts').hidden = !$('logoOn').checked; $('linkRow').hidden = $('bottom').value !== 'qr';
 }
 let timer = null;
 const later = () => { syncLabels(); clearTimeout(timer); timer = setTimeout(rebuild, 350); };
-['cube', 'other', 'edge', 'depth', 'bottom', 'link', 'logoOn', 'logoText', 'colours', 'size'].forEach(id => $(id).addEventListener('input', later));
+['cube', 'other', 'edge', 'depth', 'bottom', 'link', 'logoOn', 'logoText', 'colours', 'size', 'textured', 'relief'].forEach(id => $(id).addEventListener('input', later));
+document.querySelectorAll('input[name=finish]').forEach(r => r.addEventListener('change', later));
 $('logoFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if(!f) return;
   const url = URL.createObjectURL(f); logoImg = await loadImg(url);
@@ -263,7 +274,7 @@ async function rebuild(){
       qr = qrcode(0, 'M'); qr.addData(u.href); qr.make();
     }
     parts.forEach(p => p.manifold.delete && p.manifold.delete());
-    parts = buildCube(wasm, { cube:o.cube, edge:o.edge, depth:o.depth, codes, bottom:o.bottom, qr, art:logoArt(o) });
+    parts = buildCube(wasm, { cube:o.cube, edge:o.edge, depth:o.depth, codes, bottom:o.bottom, qr, art:logoArt(o), finish:o.finish, relief:o.relief });
     // preview (glTF/three y-up matches the cube frame: +y top, +z front)
     group.clear();
     for(const p of parts){
@@ -290,7 +301,7 @@ async function rebuild(){
 
 /* ---------- downloads ---------- */
 function save(bytes, name, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
-function baseName(){ const o = opt(); const m = molecules.find(x => x.cube === o.cube); return `chemcube-${o.cube}${m ? '-' + slug(m.name) : ''}-${o.edge}mm`; }
+function baseName(){ const o = opt(); const m = molecules.find(x => x.cube === o.cube); return `chemcube-${o.cube}${m ? '-' + slug(m.name) : ''}-${o.edge}mm${o.finish !== 'flush' ? '-' + o.finish : ''}`; }
 $('dl3mf').addEventListener('click', async () => {
   status('Writing the 3MF…');
   const o = opt(), m = molecules.find(x => x.cube === o.cube);

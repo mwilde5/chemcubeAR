@@ -31,7 +31,7 @@ By default the bottom face carries a QR code that opens the viewer with that cub
 - a **3MF**: one object made of coloured parts. Assign a filament to each part in Bambu Studio, Orca or PrusaSlicer.
 - **STL files** (one per colour) as a fallback. Load them together and treat them as one object with multiple parts.
 
-The logo can be black only, or split into up to three extra colours taken from the image. The tag layout matches the paper cubes, so printed cubes track the same way at any size. Print with the bottom face on the plate.
+Tick **Textured** if you'd rather the black wasn't flush. It can sit 0.2–1.2 mm below the surface or stand that far proud. The bottom face always stays flat, and no supports are needed. The logo can be black only, or split into up to three extra colours taken from the image. The tag layout matches the paper cubes, so printed cubes track the same way at any size. Print with the bottom face on the plate.
 
 ## Adding a molecule
 
