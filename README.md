@@ -16,7 +16,7 @@ The camera picture is never mirrored, even on the front camera, so chiral molecu
 
 ## Branding
 
-The `brand` section of `molecules.json` sets the logo, the subject name and the two ranking claims shown on the sides of the virtual box. Update the years or wording there and the box changes. The printed cube uses the same logo and subject name under the tag on its front and back faces.
+The `brand` section of `molecules.json` sets the subject name, the logo and the ranking lines shown on all four sides of the virtual box. Each ranking has its wording and an italic source line, and any "1st", "2nd" and so on is picked out in gold. Update the years or wording there and the box changes. The printed cube uses the same logo and subject name under the tag on its front and back faces.
 
 ## Printing cubes
 
