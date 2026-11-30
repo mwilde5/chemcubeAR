@@ -16,7 +16,7 @@ The camera picture is never mirrored, even on the front camera, so chiral molecu
 
 ## Branding
 
-The `brand` section of `molecules.json` sets the logo, the subject name and the two ranking claims shown on the sides of the virtual box. Update the years or wording there and the box changes. The printed cube uses the same logo and subject name under the tag on its front, back and top faces.
+The `brand` section of `molecules.json` sets the logo, the subject name and the two ranking claims shown on the sides of the virtual box. Update the years or wording there and the box changes. The printed cube uses the same logo and subject name under the tag on its front and back faces.
 
 ## Printing cubes
 
@@ -37,7 +37,7 @@ The viewer itself doesn't change.
 
 ## How cubes are numbered
 
-Each cube carries six AprilTags from the tag36h11 family, one per face. The front, back and top faces have a slightly smaller tag with the logo and subject name underneath. The left and right faces have full-size tags. The bottom face's tag is replaced by the QR code unless you choose otherwise when printing. Cube N uses tag IDs 6(N−1) to 6(N−1)+5, in the order front, right, back, left, top, bottom. Cube 1 uses tags 0–5, cube 2 uses tags 6–11, and so on. The family has 587 tags, which allows up to 97 cubes.
+Each cube carries six AprilTags from the tag36h11 family, one per face. The front and back faces have a slightly smaller tag with the logo and subject name underneath. The top, left and right faces have full-size tags. The bottom face's tag is replaced by the QR code unless you choose otherwise when printing. Cube N uses tag IDs 6(N−1) to 6(N−1)+5, in the order front, right, back, left, top, bottom. Cube 1 uses tags 0–5, cube 2 uses tags 6–11, and so on. The family has 587 tags, which allows up to 97 cubes.
 
 ## Files
 
