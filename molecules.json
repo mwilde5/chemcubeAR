@@ -22,6 +22,7 @@
     { "cube": 11, "name": "Linalool", "info": "Lavender", "file": "models/linalool.glb" },
     { "cube": 12, "name": "β-Caryophyllene", "info": "Black pepper and cloves", "file": "models/caryophyllene.glb" },
     { "cube": 13, "name": "β-Damascenone", "info": "Rose", "file": "models/betadamascenone.glb" },
-    { "cube": 14, "name": "Isoamyl acetate", "info": "Banana and pear drops", "file": "models/isoamylacetate.glb" }
+    { "cube": 14, "name": "Isoamyl acetate", "info": "Banana and pear drops", "file": "models/isoamylacetate.glb" },
+    { "cube": 15, "name": "Name this one", "info": "lol", "file": "models/maurizio.glb" 
   ]
 }
