@@ -1,0 +1,51 @@
+# ChemCube AR
+
+Hold a printed paper cube up to a phone camera and the molecule it stands for appears inside it, turning as you turn the cube.
+
+**Viewer:** https://mwilde5.github.io/chemcubeAR/
+**Print cubes:** https://mwilde5.github.io/chemcubeAR/print.html
+
+## Using it
+
+1. Open the viewer on a phone, or scan the QR code on the bottom of any cube. The page asks for camera access the first time.
+2. Point the camera at a cube. The page reads which cube it is from the tags, shows the molecule and its name, and switches when you swap cubes.
+3. If the molecule slides about when you tilt the cube, open the settings (cog, bottom right) and adjust the camera field of view until it sits still. The setting is remembered on that phone.
+
+The camera picture is never mirrored, so chiral molecules always show the correct enantiomer.
+
+## Printing cubes
+
+Open `print.html`, tick the molecules you want and download the PDF (one page per cube). Print at 100% / "Actual size", ideally on 160–220 gsm card. Cut the solid lines, fold the dashed lines with the print outside, and glue the tabs inside. Use the 50 mm bar on each page to check the printer hasn't rescaled it.
+
+By default the bottom face carries a QR code that opens the viewer with that cube's molecule ready. You can choose a sixth tag instead.
+
+## Adding a molecule
+
+1. Put a single-file `.glb` model in `models/`. Files that use separate texture or `.bin` files won't load. Any size or orientation is fine, because the viewer centres the model and scales it to fit the cube.
+2. Add a line to `molecules.json` with the next free cube number:
+   ```json
+   { "cube": 16, "name": "Caffeine", "info": "Coffee and tea", "file": "models/caffeine.glb" }
+   ```
+3. Print that cube from `print.html`.
+
+The viewer itself doesn't change.
+
+## How cubes are numbered
+
+Each cube carries six AprilTags from the tag36h11 family, one per face. Cube N uses tag IDs 6(N−1) to 6(N−1)+5, in the order front, right, back, left, top, bottom. Cube 1 uses tags 0–5, cube 2 uses tags 6–11, and so on. The family has 587 tags, which allows up to 97 cubes.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The camera viewer |
+| `print.html` | Makes the printable cube PDFs |
+| `molecules.json` | Matches each cube number to a name, a short note and a model |
+| `models/` | The `.glb` molecule models |
+| `lib/cube.js` | Cube geometry and the pose solver shared by both pages |
+
+Everything runs in the browser, and the camera picture never leaves the phone. The libraries (three.js, js-aruco2, jsPDF, qrcode-generator) load from the jsDelivr CDN, so the page needs an internet connection.
+
+## Credits
+
+The cube tracking and printable net are adapted from [Tag Cube AR](https://github.com/blockie82/tag-cube-ar) by blockie82 (MIT). Tag detection uses [js-aruco2](https://github.com/damianofalcioni/js-aruco2), and 3D rendering uses [three.js](https://threejs.org).

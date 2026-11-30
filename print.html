@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Print cubes · ChemCube AR</title>
+<style>
+:root{--fg:#eef3ef;--muted:#a9bab0;--accent:#7fe0a8;--bg:#0f1a16;--panel:#16251f;--hair:rgba(238,243,239,.14);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px;display:grid;gap:18px}
+h1{margin:0;font-size:26px;font-weight:800}
+h1 span{color:var(--accent)}
+p{margin:0;color:var(--muted)}
+a{color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--hair);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
+.card h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}
+label{display:flex;gap:8px;align-items:center}
+input[type=number],input[type=text],select{background:#0f1a16;color:var(--fg);border:1px solid var(--hair);border-radius:6px;padding:8px 9px;font:inherit}
+input[type=number]{width:72px}
+input[type=text]{flex:1;min-width:240px}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--accent)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 14px}
+.list label{padding:4px 0}
+.list small{color:var(--muted);font-variant-numeric:tabular-nums;min-width:2.2em}
+button{font:700 16px/1 inherit;font-family:inherit;padding:14px 18px;border-radius:10px;border:0;background:var(--accent);color:#0b2116;cursor:pointer}
+button.link{background:none;color:var(--accent);padding:0;font-weight:600;font-size:14px}
+.err{color:#ff9d85}
+.small{font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Print <span>cubes</span></h1>
+    <p>One page per molecule. Print at 100% (“Actual size”), ideally on card, cut the solid lines, fold the dashed ones and glue the tabs inside. <a href="./">Open the viewer</a></p>
+  </div>
+
+  <section class="card">
+    <h2>Molecules</h2>
+    <div class="row"><button class="link" id="all">Select all</button><button class="link" id="none">Select none</button></div>
+    <div class="list" id="list"><p>Loading molecules.json…</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Page</h2>
+    <div class="row">
+      <label><input type="radio" name="paper" value="a4" checked> A4</label>
+      <label><input type="radio" name="paper" value="letter"> US Letter</label>
+      <label>Cube edge <input type="number" id="edge" min="30" max="61" step="1" value="60"> mm <small id="edgeMax" class="small"></small></label>
+    </div>
+    <div class="row">
+      <label><input type="radio" name="bottom" value="qr" checked> Bottom face: QR code that opens the viewer</label>
+      <label><input type="radio" name="bottom" value="tag"> Bottom face: tag</label>
+    </div>
+    <div class="row"><label style="flex:1">Viewer link <input type="text" id="link"></label></div>
+    <p class="small">The QR code opens this link with the cube number added, so the right molecule is ready as soon as the camera starts.</p>
+  </section>
+
+  <div class="row"><button id="go">Download PDF</button><span id="msg" class="small"></span></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/dictionaries/apriltag_36h11.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+
+<script type="module">
+import { FACES, TAG_FRAC, tagFor } from './lib/cube.js';
+const $ = id => document.getElementById(id);
+const msg = (t, err) => { $('msg').textContent = t; $('msg').className = 'small' + (err ? ' err' : ''); };
+
+let molecules = [], codes = null;
+try{ codes = new AR.Detector({dictionaryName:'APRILTAG_36h11'}).dictionary.codeList; }
+catch(e){ msg('The tag library did not load. Check the internet connection and reload.', true); }
+
+fetch('molecules.json', {cache:'no-cache'}).then(r => r.json()).then(j => {
+  molecules = (j.molecules || []).slice().sort((a, b) => a.cube - b.cube);
+  const here = new URL('./', location.href).href;
+  $('link').value = location.protocol === 'https:' ? here : (j.viewer || here);
+  $('list').innerHTML = '';
+  for(const m of molecules){
+    const l = document.createElement('label');
+    l.innerHTML = '<input type="checkbox" checked> <small></small> <span></span>';
+    l.querySelector('input').value = m.cube;
+    l.querySelector('small').textContent = m.cube;
+    l.querySelector('span').textContent = m.name;
+    $('list').appendChild(l);
+  }
+}).catch(() => { $('list').innerHTML = '<p class="err">Could not load molecules.json.</p>'; });
+$('all').onclick = () => document.querySelectorAll('#list input').forEach(i => i.checked = true);
+$('none').onclick = () => document.querySelectorAll('#list input').forEach(i => i.checked = false);
+
+/* ---------- printable net (from Tag Cube AR) ---------- */
+const PAPER = {a4:{w:297, h:210, label:'A4'}, letter:{w:279.4, h:215.9, label:'US Letter'}};   // landscape, mm
+const MARGIN = 7, HEADER = 16, TAB = 0.16;
+const paper = () => document.querySelector('input[name=paper]:checked').value;
+const maxEdge = p => { const P = PAPER[p]; return Math.floor(Math.min((P.w - 2*MARGIN) / (4 + TAB), (P.h - 2*MARGIN - HEADER - 2) / 3)); };
+function syncEdge(){ const mx = maxEdge(paper()); $('edge').max = mx; $('edgeMax').textContent = `(max ${mx})`; if(+$('edge').value > mx) $('edge').value = mx; }
+document.querySelectorAll('input[name=paper]').forEach(r => r.addEventListener('change', syncEdge)); syncEdge();
+
+function viewerURL(cube){
+  const u = new URL($('link').value.trim() || './', location.href);
+  u.searchParams.set('cube', cube);
+  return u.href;
+}
+
+
+/* jsPDF's built-in fonts only cover Latin-1, so names with Greek letters (α-pinene) etc. are drawn as a sharp image */
+function text(doc, str, x, y, pt, grey, opts = {}){
+  doc.setFontSize(pt); doc.setTextColor(grey);
+  if(!/[^\x00-\xff]/.test(str)) return doc.text(str, x, y, opts);
+  const mm = pt * 25.4 / 72, px = Math.ceil(pt * 8), font = `${opts.bold ? 'bold ' : ''}${px}px Helvetica, Arial, sans-serif`;
+  const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = font;
+  c.width = Math.ceil(g.measureText(str).width) + 4; c.height = Math.ceil(px * 1.3);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);   // opaque: keeps the PDF small
+  g.font = font; g.fillStyle = `rgb(${grey},${grey},${grey})`; g.textBaseline = 'alphabetic'; g.fillText(str, 2, Math.round(px * 1.0));
+  const w = c.width / px * mm, h = c.height / px * mm;
+  const left = opts.align === 'center' ? x - w / 2 : x;
+  doc.addImage(c.toDataURL('image/png'), 'PNG', left, y - mm * 1.0, w, h, 'txt:' + str + pt + grey + !!opts.bold, 'FAST');
+}
+
+function drawCube(doc, P, S, m, bottomQR){
+  const d = S * TAB, W = 4*S + d, H = 3*S;
+  const x0 = (P.w - W) / 2, y0 = MARGIN + HEADER + Math.max(0, ((P.h - 2*MARGIN - HEADER) - H) / 2);
+  const T = S * TAG_FRAC, cell = T / 8;
+  const faceXY = f => [x0 + f.col*S, y0 + f.row*S];
+  const grid = {}; FACES.forEach(f => grid[f.col + ',' + f.row] = f);
+  const first = tagFor(m.cube, 0);
+
+  // header
+  doc.setFont('helvetica', 'bold'); text(doc, m.name, MARGIN, MARGIN + 6, 18, 20, {bold:true});
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(70);
+  doc.text(`ChemCube ${m.cube}  ·  tag36h11 IDs ${first}–${first + 5}  ·  edge ${S} mm  ·  ${P.label}. Print at 100% / "Actual size", ideally on 160–220 gsm card.`, MARGIN, MARGIN + 11);
+  doc.text('Cut solid lines  ·  fold dashed lines with the print outside  ·  glue tabs inside  ·  keep the tags flat and clean.', MARGIN, MARGIN + 14.5);
+  const bx = P.w - MARGIN - 50, by = MARGIN + 1;
+  doc.setDrawColor(20); doc.setLineWidth(0.3); doc.setLineDashPattern([], 0);
+  doc.line(bx, by, bx + 50, by); for(let i = 0; i <= 50; i += 10) doc.line(bx + i, by, bx + i, by + (i % 50 ? 1.5 : 2.5));
+  doc.setFontSize(7); doc.text('50 mm check', bx + 25, by + 6, {align:'center'});
+
+  // faces
+  FACES.forEach(f => {
+    const [fx, fy] = faceXY(f);
+    const lp = Math.max(4.5, S * 0.08);
+    if(f.id === 5 && bottomQR){
+      const qr = qrcode(0, 'M'); qr.addData(viewerURL(m.cube)); qr.make();
+      const n = qr.getModuleCount(), Q = S * 0.74, mod = Q / n, ox = fx + (S - Q) / 2, oy = fy + (S - Q) / 2 - S * 0.02, e = 0.02;
+      doc.setFillColor(0, 0, 0);
+      for(let r = 0; r < n; r++){ let c = 0; while(c < n){ if(qr.isDark(r, c)){ let c2 = c; while(c2 < n && qr.isDark(r, c2)) c2++;
+        doc.rect(ox + c*mod - e, oy + r*mod - e, (c2 - c)*mod + 2*e, mod + 2*e, 'F'); c = c2; } else c++; } }
+      text(doc, `Scan to open · ${m.name}`, fx + S/2, fy + S - 1.4, lp, 165, {align:'center'});
+      return;
+    }
+    const ox = fx + (S - T) / 2, oy = fy + (S - T) / 2, code = codes[tagFor(m.cube, f.id)], e = 0.03;
+    doc.setFillColor(0, 0, 0); doc.rect(ox, oy, T, T, 'F');
+    doc.setFillColor(255, 255, 255);
+    for(let y = 0; y < 6; y++){ let x = 0; while(x < 6){ if(code[y*6 + x] === '1'){ let x2 = x; while(x2 < 6 && code[y*6 + x2] === '1') x2++;
+      doc.rect(ox + (x+1)*cell - e, oy + (y+1)*cell - e, (x2 - x)*cell + 2*e, cell + 2*e, 'F'); x = x2; } else x++; } }
+    text(doc, `${m.name} · ${f.name.toLowerCase()}`, fx + 1.4, fy + S - 1.4, lp, 165);
+  });
+
+  // edges: shared = fold, tab = fold + tab outline, otherwise cut
+  const TABS = {'2:right':1, '2:top':1, '2:bottom':1, '4:left':1, '4:right':1, '5:left':1, '5:right':1};
+  const cut = (x1, y1, x2, y2) => { doc.setLineDashPattern([], 0); doc.setDrawColor(30); doc.setLineWidth(0.3); doc.line(x1, y1, x2, y2); };
+  const fold = (x1, y1, x2, y2) => { doc.setLineDashPattern([1.6, 1.2], 0); doc.setDrawColor(150); doc.setLineWidth(0.25); doc.line(x1, y1, x2, y2); };
+  FACES.forEach(f => {
+    const [fx, fy] = faceXY(f);
+    const edges = {
+      top:   {p:[fx, fy],     q:[fx + S, fy],     n:[0, -1], nb:[f.col, f.row - 1]},
+      bottom:{p:[fx, fy + S], q:[fx + S, fy + S], n:[0, 1],  nb:[f.col, f.row + 1]},
+      left:  {p:[fx, fy],     q:[fx, fy + S],     n:[-1, 0], nb:[f.col - 1, f.row]},
+      right: {p:[fx + S, fy], q:[fx + S, fy + S], n:[1, 0],  nb:[f.col + 1, f.row]},
+    };
+    for(const [side, E] of Object.entries(edges)){
+      if(grid[E.nb[0] + ',' + E.nb[1]]){ fold(...E.p, ...E.q); continue; }
+      if(TABS[f.id + ':' + side]){
+        fold(...E.p, ...E.q);
+        const ex = (E.q[0] - E.p[0]) / S, ey = (E.q[1] - E.p[1]) / S, ins = d * 0.9;
+        const a = [E.p[0] + E.n[0]*d + ex*ins, E.p[1] + E.n[1]*d + ey*ins], b = [E.q[0] + E.n[0]*d - ex*ins, E.q[1] + E.n[1]*d - ey*ins];
+        cut(...E.p, ...a); cut(...a, ...b); cut(...b, ...E.q);
+        doc.setTextColor(170); doc.setFontSize(Math.max(4.5, Math.min(8, d * 0.8)));
+        const mx = (a[0] + b[0]) / 2 - E.n[0]*d*0.45, my = (a[1] + b[1]) / 2 - E.n[1]*d*0.45;
+        doc.text('glue', mx, my, {align:'center', baseline:'middle', angle:E.n[0] !== 0 ? 90 : 0});
+      } else cut(...E.p, ...E.q);
+    }
+  });
+  doc.setLineDashPattern([], 0);
+}
+
+function makePDF(cubes, p, S, bottomQR){
+  const P = PAPER[p];
+  const doc = new jspdf.jsPDF({orientation:'landscape', unit:'mm', format:p === 'a4' ? 'a4' : 'letter', compress:true});
+  cubes.forEach((m, i) => { if(i) doc.addPage(); drawCube(doc, P, S, m, bottomQR); });
+  return doc;
+}
+
+$('go').addEventListener('click', () => {
+  if(!codes || !window.jspdf || !window.qrcode) return msg('A library did not load. Check the internet connection and reload.', true);
+  const chosen = [...document.querySelectorAll('#list input:checked')].map(i => +i.value);
+  const cubes = molecules.filter(m => chosen.includes(m.cube));
+  if(!cubes.length) return msg('Tick at least one molecule.', true);
+  const p = paper(); syncEdge();
+  const S = Math.max(30, Math.min(+$('edge').value || 60, maxEdge(p)));
+  const bottomQR = document.querySelector('input[name=bottom]:checked').value === 'qr';
+  makePDF(cubes, p, S, bottomQR).save(cubes.length === 1 ? `chemcube-${cubes[0].cube}.pdf` : `chemcubes-${p}-${S}mm.pdf`);
+  msg(`${cubes.length} page${cubes.length > 1 ? 's' : ''} downloaded.`);
+});
+window.__print = { makePDF, get molecules(){ return molecules; } };
+</script>
+</body>
+</html>
