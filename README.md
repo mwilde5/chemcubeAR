@@ -24,6 +24,15 @@ Open `print.html`, tick the molecules you want and download the PDF (one page pe
 
 By default the bottom face carries a QR code that opens the viewer with that cube's molecule ready. You can choose a sixth tag instead.
 
+## 3D-printing cubes
+
+`print3d.html` makes a solid cube for a multi-material printer. The body is white, and the tags, QR code and an optional logo with text are inlaid flush with the surface, 0.6 mm deep by default. Choose a molecule, the edge length and the logo options, check the 3D preview, then download:
+
+- a **3MF**: one object made of coloured parts. Assign a filament to each part in Bambu Studio, Orca or PrusaSlicer.
+- **STL files** (one per colour) as a fallback. Load them together and treat them as one object with multiple parts.
+
+Tick **Textured** to set the black 0.2–1 mm into the cube, below the white surface. It's limited to 1 mm because deeper pockets hide the black when the cube is tilted. The bottom face always stays flat, and no supports are needed. The logo can be black only, or split into up to three extra colours taken from the image. The tag layout matches the paper cubes, so printed cubes track the same way at any size. Print with the bottom face on the plate.
+
 ## Adding a molecule
 
 1. Put a single-file `.glb` model in `models/`. Files that use separate texture or `.bin` files won't load. Any size or orientation is fine, because the viewer centres the model and scales it to fit the cube.
@@ -48,6 +57,8 @@ Each cube carries six AprilTags from the tag36h11 family, one per face. The fron
 | `molecules.json` | Matches each cube number to a name, a short note and a model |
 | `models/` | The `.glb` molecule models |
 | `lib/cube.js` | Cube geometry, including where each tag sits on its face, and the pose solver shared by both pages |
+| `print3d.html` | Makes 3D-printable cubes (3MF and STL) |
+| `lib/cube3d.js` | Builds the cube solid and its inlays, and writes 3MF and STL files |
 | `lib/showcase.js` | The virtual branded box, the light beam and the molecule's rise and spin |
 | `assets/uop-logo.png` | University logo used on the printed and virtual box |
 
