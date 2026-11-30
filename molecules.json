@@ -1,20 +1,28 @@
 {
   "viewer": "https://mwilde5.github.io/chemcubeAR/",
+  "brand": {
+    "logo": "assets/uop-logo.png",
+    "subject": "Chemistry",
+    "claims": [
+      { "headline": "Ranked #1", "text": "in Chemistry for Teaching Quality", "source": "The Times Good University Guide 2027" },
+      { "headline": "Ranked #1", "text": "in Chemistry for Teaching", "source": "National Student Survey 2026" }
+    ]
+  },
   "molecules": [
-    { "cube": 1,  "name": "Aspirin",         "info": "Pain relief and anti-inflammatory",   "file": "models/aspirin.glb" },
-    { "cube": 2,  "name": "(S)-Ibuprofen",   "info": "The active enantiomer",               "file": "models/s-ibuprofen.glb" },
-    { "cube": 3,  "name": "(R)-Ibuprofen",   "info": "Converted to the S form in the body", "file": "models/r-ibuprofen.glb" },
-    { "cube": 4,  "name": "(R)-Carvone",     "info": "Smells of spearmint",                 "file": "models/r-carvone.glb" },
-    { "cube": 5,  "name": "(S)-Carvone",     "info": "Smells of caraway",                   "file": "models/s-carvone.glb" },
-    { "cube": 6,  "name": "Limonene",        "info": "Citrus peel",                         "file": "models/limonene.glb" },
-    { "cube": 7,  "name": "α-Pinene",        "info": "Pine resin",                          "file": "models/apinene.glb" },
-    { "cube": 8,  "name": "β-Pinene",        "info": "Pine resin",                          "file": "models/bpinene.glb" },
-    { "cube": 9,  "name": "3-Carene",        "info": "Pine and turpentine",                 "file": "models/3carene.glb" },
-    { "cube": 10, "name": "Camphor",         "info": "Camphor laurel wood",                 "file": "models/camphor.glb" },
-    { "cube": 11, "name": "Linalool",        "info": "Lavender",                            "file": "models/linalool.glb" },
-    { "cube": 12, "name": "β-Caryophyllene", "info": "Black pepper and cloves",             "file": "models/caryophyllene.glb" },
-    { "cube": 13, "name": "β-Damascenone",   "info": "Rose",                                "file": "models/betadamascenone.glb" },
-    { "cube": 14, "name": "Isoamyl acetate", "info": "Banana and pear drops",               "file": "models/isoamylacetate.glb" },
-    { "cube": 15, "name": "Tamoxifen",       "info": "Breast cancer treatment",             "file": "models/tamoxifen.glb" }
+    { "cube": 1, "name": "Aspirin", "info": "Pain relief and anti-inflammatory", "file": "models/aspirin.glb" },
+    { "cube": 2, "name": "(S)-Ibuprofen", "info": "The active enantiomer", "file": "models/s-ibuprofen.glb" },
+    { "cube": 3, "name": "(R)-Ibuprofen", "info": "Converted to the S form in the body", "file": "models/r-ibuprofen.glb" },
+    { "cube": 4, "name": "(R)-Carvone", "info": "Smells of spearmint", "file": "models/r-carvone.glb" },
+    { "cube": 5, "name": "(S)-Carvone", "info": "Smells of caraway", "file": "models/s-carvone.glb" },
+    { "cube": 6, "name": "Limonene", "info": "Citrus peel", "file": "models/limonene.glb" },
+    { "cube": 7, "name": "α-Pinene", "info": "Pine resin", "file": "models/apinene.glb" },
+    { "cube": 8, "name": "β-Pinene", "info": "Pine resin", "file": "models/bpinene.glb" },
+    { "cube": 9, "name": "3-Carene", "info": "Pine and turpentine", "file": "models/3carene.glb" },
+    { "cube": 10, "name": "Camphor", "info": "Camphor laurel wood", "file": "models/camphor.glb" },
+    { "cube": 11, "name": "Linalool", "info": "Lavender", "file": "models/linalool.glb" },
+    { "cube": 12, "name": "β-Caryophyllene", "info": "Black pepper and cloves", "file": "models/caryophyllene.glb" },
+    { "cube": 13, "name": "β-Damascenone", "info": "Rose", "file": "models/betadamascenone.glb" },
+    { "cube": 14, "name": "Isoamyl acetate", "info": "Banana and pear drops", "file": "models/isoamylacetate.glb" },
+    { "cube": 15, "name": "Tamoxifen", "info": "Breast cancer treatment", "file": "models/tamoxifen.glb" }
   ]
 }

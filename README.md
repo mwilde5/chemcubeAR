@@ -1,6 +1,6 @@
 # ChemCube AR
 
-Hold a printed paper cube up to a phone camera and the molecule it stands for appears inside it, turning as you turn the cube.
+Hold a printed paper cube up to a phone camera. On screen it becomes a white University of Plymouth Chemistry box, and the molecule it stands for rises out of a glowing top, turning as you turn the cube.
 
 **Viewer:** https://mwilde5.github.io/chemcubeAR/
 **Print cubes:** https://mwilde5.github.io/chemcubeAR/print.html
@@ -9,9 +9,14 @@ Hold a printed paper cube up to a phone camera and the molecule it stands for ap
 
 1. Open the viewer on a phone, or scan the QR code on the bottom of any cube. The page asks for camera access the first time.
 2. Point the camera at a cube. The page reads which cube it is from the tags, shows the molecule and its name, and switches when you swap cubes.
-3. If the molecule slides about when you tilt the cube, open the settings (cog, bottom right) and adjust the camera field of view until it sits still. The setting is remembered on that phone.
+3. Use the button at the bottom left to switch between the front and back cameras. Settings also lists every camera, which helps on laptops.
+4. If the molecule slides about when you tilt the cube, open the settings (cog, bottom right) and adjust the camera field of view until it sits still. The setting is remembered on that phone.
 
-The camera picture is never mirrored, so chiral molecules always show the correct enantiomer.
+The camera picture is never mirrored, even on the front camera, so chiral molecules always show the correct enantiomer.
+
+## Branding
+
+The `brand` section of `molecules.json` sets the logo, the subject name and the two ranking claims shown on the sides of the virtual box. Update the years or wording there and the box changes. The printed cube uses the same logo and subject name under the tag on each side face.
 
 ## Printing cubes
 
@@ -32,7 +37,7 @@ The viewer itself doesn't change.
 
 ## How cubes are numbered
 
-Each cube carries six AprilTags from the tag36h11 family, one per face. Cube N uses tag IDs 6(N−1) to 6(N−1)+5, in the order front, right, back, left, top, bottom. Cube 1 uses tags 0–5, cube 2 uses tags 6–11, and so on. The family has 587 tags, which allows up to 97 cubes.
+Each cube carries six AprilTags from the tag36h11 family, one per face. The top face has a full-size tag. Each side face has a smaller tag near its top, with the logo underneath. The bottom face's tag is replaced by the QR code unless you choose otherwise when printing. Cube N uses tag IDs 6(N−1) to 6(N−1)+5, in the order front, right, back, left, top, bottom. Cube 1 uses tags 0–5, cube 2 uses tags 6–11, and so on. The family has 587 tags, which allows up to 97 cubes.
 
 ## Files
 
@@ -42,7 +47,9 @@ Each cube carries six AprilTags from the tag36h11 family, one per face. Cube N u
 | `print.html` | Makes the printable cube PDFs |
 | `molecules.json` | Matches each cube number to a name, a short note and a model |
 | `models/` | The `.glb` molecule models |
-| `lib/cube.js` | Cube geometry and the pose solver shared by both pages |
+| `lib/cube.js` | Cube geometry, including where each tag sits on its face, and the pose solver shared by both pages |
+| `lib/showcase.js` | The virtual branded box, the light beam and the molecule's rise and spin |
+| `assets/uop-logo.png` | University logo used on the printed and virtual box |
 
 Everything runs in the browser, and the camera picture never leaves the phone. The libraries (three.js, js-aruco2, jsPDF, qrcode-generator) load from the jsDelivr CDN, so the page needs an internet connection.
 
