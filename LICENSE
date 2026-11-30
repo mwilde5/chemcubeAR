@@ -1,6 +1,8 @@
 MIT License
 
 Copyright (c) 2026 mwilde5
+Portions (cube tracking in lib/cube.js and the printable net in print.html)
+Copyright (c) 2026 blockie82 — from https://github.com/blockie82/tag-cube-ar
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

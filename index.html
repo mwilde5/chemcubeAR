@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1a16">
+<title>ChemCube AR</title>
+<style>
+:root{--fg:#eef3ef;--muted:#b7c6bd;--accent:#7fe0a8;--panel:rgba(12,22,18,.92);--hair:rgba(238,243,239,.16);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+#stage{position:fixed;left:0;top:0;width:100vw;height:100vh}
+#stage>*{position:absolute;inset:0;width:100%;height:100%}
+video{object-fit:fill;background:#000}
+
+/* molecule label */
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 30px;text-align:center;pointer-events:none;
+  background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,0));transition:opacity .25s}
+.top.dim{opacity:.45}
+#cubeNo{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#molName{font-size:clamp(24px,7vw,38px);font-weight:750;line-height:1.15;margin-top:4px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#molInfo{color:var(--muted);margin-top:2px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+
+/* bottom hint + settings */
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:24px 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;justify-content:center;align-items:flex-end;
+  pointer-events:none;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.55))}
+#hint{background:rgba(0,0,0,.55);border:1px solid var(--hair);border-radius:999px;padding:8px 16px;font-size:14px}
+.iconbtn{pointer-events:auto;position:fixed;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--hair);background:rgba(0,0,0,.55);color:var(--fg);display:grid;place-items:center;cursor:pointer}
+.iconbtn svg{width:22px;height:22px}
+
+/* panels */
+.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.6);z-index:5}
+.card{width:min(420px,100%);background:var(--panel);border:1px solid var(--hair);border-radius:14px;padding:22px;display:grid;gap:14px}
+.card h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.01em}
+.card h1 span{color:var(--accent)}
+.card h2{margin:0;font-size:18px}
+.card p{margin:0;color:var(--muted)}
+.card a{color:var(--accent)}
+button.primary{font:700 17px/1 inherit;font-family:inherit;padding:15px;border-radius:10px;border:0;background:var(--accent);color:#0b2116;cursor:pointer}
+button.plain{font:600 15px/1 inherit;font-family:inherit;padding:12px;border-radius:10px;border:1px solid var(--hair);background:transparent;color:var(--fg);cursor:pointer}
+.err{color:#ff9d85!important}
+label.field{display:grid;gap:4px;color:var(--muted);font-size:14px}
+label.field b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.check{display:flex;gap:10px;align-items:center;font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.small{font-size:12.5px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="gl"></canvas>
+  <canvas id="overlay"></canvas>
+</div>
+
+<div class="top" id="top" hidden>
+  <div id="cubeNo"></div>
+  <div id="molName"></div>
+  <div id="molInfo"></div>
+</div>
+<div class="bottom"><div id="hint" hidden>Point the camera at a cube</div></div>
+<button class="iconbtn" id="setBtn" aria-label="Settings" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+</button>
+
+<!-- start screen: shown until the camera is running -->
+<div class="sheet" id="startSheet">
+  <div class="card">
+    <h1>ChemCube <span>AR</span></h1>
+    <p id="startText">Hold a molecule cube up to the camera to see its structure in 3D.</p>
+    <p id="startCube" hidden></p>
+    <button class="primary" id="startBtn">Start camera</button>
+    <p class="err" id="startErr" hidden></p>
+    <p class="small">No cubes yet? <a href="print.html">Print some</a>.</p>
+  </div>
+</div>
+
+<!-- settings -->
+<div class="sheet" id="setSheet" hidden>
+  <div class="card">
+    <h2>Settings</h2>
+    <label class="field" for="fov">Camera field of view <b id="fovVal"></b>
+      <input type="range" id="fov" min="40" max="95" step="1">
+    </label>
+    <p class="small">If the molecule slides about when you tilt the cube, move this slider until it sits still. Most phones need 60–70°.</p>
+    <label class="check" for="far"><input type="checkbox" id="far"> Small or distant cubes (slower)</label>
+    <label class="check" for="outline"><input type="checkbox" id="outline"> Outline the tags the camera sees</label>
+    <p class="small"><a href="print.html">Print cubes</a> · Tracking adapted from <a href="https://github.com/blockie82/tag-cube-ar">Tag Cube AR</a></p>
+    <button class="plain" id="setClose">Done</button>
+  </div>
+</div>
+
+<!-- tag detector (js-aruco2) -->
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/dictionaries/apriltag_36h11.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { solveCubePose, refineCorners, cubeOfTag, faceOfTag, MAX_CUBES } from './lib/cube.js';
+
+const MODEL_SIZE = 1.6;   // longest side of the molecule, in cube edges (centred on the cube)
+const SMOOTH = 0.6;       // 0 = raw tracking, 0.95 = very smooth
+const $ = id => document.getElementById(id);
+let prevPose = null, lastSeen = 0, lastVideoTime = -1;
+
+/* ---------- settings, remembered on this device ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('chemcube.'+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('chemcube.'+k, JSON.stringify(v)); }catch(e){} }
+};
+const settings = { fov: store.get('fov', 64), far: store.get('far', false), outline: store.get('outline', false) };
+
+/* ---------- molecule list ---------- */
+const catalogue = {};
+const catReady = fetch('molecules.json', {cache:'no-cache'})
+  .then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
+  .then(j => { (j.molecules || []).forEach(m => catalogue[m.cube] = m); return true; })
+  .catch(() => { showStartErr('Could not load the molecule list (molecules.json).'); return false; });
+
+const urlCube = parseInt(new URLSearchParams(location.search).get('cube'), 10);
+catReady.then(() => {
+  const m = catalogue[urlCube];
+  if(m){ $('startCube').textContent = `This cube: ${m.name}`; $('startCube').hidden = false; getModel(urlCube); }
+});
+
+/* ---------- tag detector ---------- */
+let detector = null;
+try{ detector = new AR.Detector({dictionaryName:'APRILTAG_36h11', maxHammingDistance:3}); }
+catch(e){ showStartErr('The tag detector did not load. Check the internet connection and reload.'); }
+
+/* ---------- three.js scene ---------- */
+const stage = $('stage'), video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d');
+const renderer = new THREE.WebGLRenderer({canvas:$('gl'), antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334433, 0.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(1, 2, 1.5); scene.add(sun);
+const camera3 = new THREE.PerspectiveCamera(50, 16/9, 0.01, 1000);   // stays at the origin looking down -z
+
+const anchor = new THREE.Group(); anchor.matrixAutoUpdate = false; anchor.visible = false; scene.add(anchor);
+const modelHolder = new THREE.Group(); anchor.add(modelHolder);
+// tinted 'glass' over the paper cube so the busy tags behind the molecule don't swamp it
+// (drawn in its own pass before the molecule, so it never tints the atoms)
+const glassScene = new THREE.Scene(), glassAnchor = new THREE.Group(); glassAnchor.matrixAutoUpdate = false;
+glassAnchor.add(new THREE.Mesh(new THREE.BoxGeometry(1.03, 1.03, 1.03),
+  new THREE.MeshBasicMaterial({color:0x0b1410, transparent:true, opacity:0.6, depthWrite:false})));
+glassScene.add(glassAnchor);
+renderer.autoClear = false;
+
+/* ---------- models: loaded the first time a cube is seen, then kept ---------- */
+const loader = new GLTFLoader()
+  .setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'))
+  .setMeshoptDecoder(MeshoptDecoder);
+const models = new Map();
+function fitModel(obj){
+  // centre the molecule on the cube's centre and scale its longest side to MODEL_SIZE cube edges
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+  obj.position.sub(centre);
+  const wrap = new THREE.Group(); wrap.add(obj);
+  wrap.scale.setScalar(MODEL_SIZE / Math.max(size.x, size.y, size.z, 1e-9));
+  return wrap;
+}
+function getModel(cube){
+  if(models.has(cube)) return models.get(cube);
+  const m = catalogue[cube];
+  if(!m) return Promise.resolve(null);
+  const p = new Promise((res, rej) => loader.load(m.file, g => res(fitModel(g.scene)), undefined, rej));
+  models.set(cube, p); p.catch(() => models.delete(cube));
+  return p;
+}
+
+let currentCube = null;
+function setCube(n){
+  if(n === currentCube) return;
+  currentCube = n; modelHolder.clear(); resetSmoothing();
+  const m = catalogue[n];
+  $('top').hidden = false;
+  $('cubeNo').textContent = `Cube ${n}`;
+  $('molName').textContent = m ? m.name : 'Unassigned cube';
+  $('molInfo').textContent = m ? 'Loading…' : 'No molecule is set for this cube in molecules.json.';
+  if(!m) return;
+  getModel(n).then(w => {
+    if(currentCube !== n) return;
+    modelHolder.clear(); modelHolder.add(w); $('molInfo').textContent = m.info || '';
+  }).catch(() => { if(currentCube === n) $('molInfo').textContent = `Could not load ${m.file}`; });
+}
+
+/* ---------- camera ---------- */
+const proc = document.createElement('canvas'), pctx = proc.getContext('2d', {willReadFrequently:true});
+let K = {fx:500, fy:500, cx:320, cy:180}, stream = null, running = false;
+
+function layout(){
+  // fill the screen with the video (cropping, like the phone's camera app); every layer is cropped the same way
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, W = innerWidth, H = innerHeight;
+  const s = Math.max(W / vw, H / vh), w = vw * s, h = vh * s;
+  Object.assign(stage.style, {width:w+'px', height:h+'px', left:(W-w)/2+'px', top:(H-h)/2+'px'});
+  renderer.setSize(w, h, false);
+}
+function updateIntrinsics(){
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+  const long = settings.far ? 960 : 640, sc = long / Math.max(vw, vh);
+  const pw = Math.round(vw * sc), ph = Math.round(vh * sc);
+  proc.width = overlay.width = pw; proc.height = overlay.height = ph;
+  // the field of view setting is measured across the long side of the picture
+  const f = (long / 2) / Math.tan(THREE.MathUtils.degToRad(settings.fov) / 2);
+  K = {fx:f, fy:f, cx:pw/2, cy:ph/2};
+  camera3.fov = THREE.MathUtils.radToDeg(2 * Math.atan((ph/2) / f));
+  camera3.aspect = pw / ph; camera3.updateProjectionMatrix();
+  prevPose = null;
+}
+function showStartErr(msg){ $('startErr').textContent = msg; $('startErr').hidden = false; $('startSheet').hidden = false; }
+
+async function startCamera(){
+  $('startErr').hidden = true;
+  if(!detector) return showStartErr('The tag detector did not load. Check the internet connection and reload.');
+  if(!navigator.mediaDevices?.getUserMedia) return showStartErr('This browser cannot open the camera here. The page must be opened from an https:// address.');
+  await catReady;
+  try{
+    // rear camera on phones. The picture is never mirrored, so chiral molecules always show the right enantiomer.
+    stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}});
+  }catch(e){
+    return showStartErr(e.name === 'NotAllowedError'
+      ? 'Camera access was blocked. Allow the camera for this page (in the browser’s address bar or settings), then tap Start camera.'
+      : `Could not open the camera (${e.name}).`);
+  }
+  video.srcObject = stream;
+  try{ await video.play(); }catch(e){ return showStartErr('Tap Start camera to begin.'); }
+  running = true;
+  $('startSheet').hidden = true; $('setBtn').hidden = false; $('hint').hidden = false;
+  layout(); updateIntrinsics();
+  if(catalogue[urlCube] && currentCube == null){ setCube(urlCube); $('top').classList.add('dim'); }
+}
+$('startBtn').addEventListener('click', startCamera);
+video.addEventListener('resize', () => { layout(); updateIntrinsics(); });   // e.g. phone rotated
+addEventListener('resize', layout);
+startCamera();   // try straight away; the browser asks for permission the first time
+
+/* ---------- settings panel ---------- */
+const syncSettings = () => { $('fov').value = settings.fov; $('fovVal').textContent = settings.fov + '°'; $('far').checked = settings.far; $('outline').checked = settings.outline; };
+syncSettings();
+$('setBtn').addEventListener('click', () => { $('setSheet').hidden = false; });
+$('setClose').addEventListener('click', () => { $('setSheet').hidden = true; });
+$('fov').addEventListener('input', e => { settings.fov = +e.target.value; store.set('fov', settings.fov); syncSettings(); updateIntrinsics(); });
+$('far').addEventListener('change', e => { settings.far = e.target.checked; store.set('far', settings.far); updateIntrinsics(); });
+$('outline').addEventListener('change', e => { settings.outline = e.target.checked; store.set('outline', settings.outline); });
+
+/* ---------- smoothing (One Euro filter + per-frame easing, from Tag Cube AR) ---------- */
+const euro = {valid:false, pos:new THREE.Vector3(), quat:new THREE.Quaternion(), vPos:0, vRot:0, t:0};
+const shown = {valid:false, pos:new THREE.Vector3(), quat:new THREE.Quaternion()};
+const alphaFor = (dt, cutoff) => 1 / (1 + 1 / (2 * Math.PI * cutoff * dt));
+function resetSmoothing(){ euro.valid = shown.valid = false; prevPose = null; }
+function euroUpdate(p, q, now){
+  if(!euro.valid){ euro.pos.copy(p); euro.quat.copy(q); euro.vPos = euro.vRot = 0; euro.t = now; euro.valid = true; return; }
+  const dt = Math.min(0.2, Math.max(0.005, (now - euro.t) / 1000)); euro.t = now;
+  const minCut = 0.15 + 8 * Math.pow(1 - SMOOTH, 2);
+  const depth = Math.max(0.5, -p.z);
+  const speedP = p.distanceTo(euro.pos) / dt / depth, speedR = euro.quat.angleTo(q) / dt;
+  const ad = alphaFor(dt, 1.2);
+  euro.vPos += ad * (speedP - euro.vPos); euro.vRot += ad * (speedR - euro.vRot);
+  euro.pos.lerp(p, alphaFor(dt, minCut + 5 * euro.vPos));
+  euro.quat.slerp(q, alphaFor(dt, minCut + 1.6 * euro.vRot));
+}
+function easeShown(dt){
+  if(!euro.valid) return;
+  if(!shown.valid){ shown.pos.copy(euro.pos); shown.quat.copy(euro.quat); shown.valid = true; }
+  const k = 1 - Math.exp(-dt / 0.03);
+  shown.pos.lerp(euro.pos, k); shown.quat.slerp(euro.quat, k);
+  anchor.matrix.compose(shown.pos, shown.quat, new THREE.Vector3(1, 1, 1));
+}
+
+/* ---------- tracking ---------- */
+const CV2GL = new THREE.Matrix4().makeScale(1, -1, -1);
+const tmpM = new THREE.Matrix4(), tmpP = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3();
+
+function trackFrame(){
+  if(video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  pctx.drawImage(video, 0, 0, proc.width, proc.height);
+  const img = pctx.getImageData(0, 0, proc.width, proc.height);
+  let found = [];
+  try{ found = detector.detectImage(proc.width, proc.height, img.data); }catch(e){}
+
+  // group the tags by cube; follow the cube showing the most faces (the current one wins ties)
+  const groups = new Map();
+  for(const m of found){
+    if(m.id < 0) continue;
+    const c = cubeOfTag(m.id); if(c > MAX_CUBES) continue;
+    if(!groups.has(c)) groups.set(c, []);
+    groups.get(c).push(m);
+  }
+  let cube = null, best = 0;
+  for(const [c, arr] of groups){ const n = new Set(arr.map(m => m.id)).size + (c === currentCube ? 0.5 : 0); if(n > best){ best = n; cube = c; } }
+
+  let markers = [];
+  if(cube != null){
+    if(cube !== currentCube) setCube(cube);
+    const byFace = {};
+    for(const m of groups.get(cube)){ const f = faceOfTag(m.id); if(!byFace[f] || m.hammingDistance < byFace[f].hammingDistance) byFace[f] = m; }
+    markers = Object.entries(byFace).map(([f, m]) => ({id:+f, corners:refineCorners(detector.grey, m.corners)}));
+  }
+
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  if(settings.outline){
+    octx.lineWidth = 2; octx.strokeStyle = '#7fe0a8';
+    for(const m of found){ octx.beginPath(); m.corners.forEach((c, i) => i ? octx.lineTo(c.x, c.y) : octx.moveTo(c.x, c.y)); octx.closePath(); octx.stroke(); }
+  }
+
+  const now = performance.now();
+  const pose = markers.length ? solveCubePose(markers, K, (now - lastSeen < 250) ? prevPose : null) : null;
+  if(pose && pose.rms < Math.max(3, proc.width / 160)){
+    prevPose = pose; lastSeen = now;
+    const R = pose.R, t = pose.t;
+    tmpM.set(R[0],R[1],R[2],t[0], R[3],R[4],R[5],t[1], R[6],R[7],R[8],t[2], 0,0,0,1).premultiply(CV2GL);
+    tmpM.decompose(tmpP, tmpQ, tmpS);
+    if(!anchor.visible) resetSmoothing();   // re-acquired: snap rather than glide in
+    prevPose = pose;
+    euroUpdate(tmpP, tmpQ, now);
+    anchor.visible = true; $('hint').hidden = true; $('top').classList.remove('dim');
+  }else if(now - lastSeen > 400){
+    anchor.visible = false; resetSmoothing();
+    $('hint').hidden = false; $('top').classList.add('dim');
+  }
+}
+
+/* ---------- render loop ---------- */
+const clock = new THREE.Clock();
+function loop(){
+  const dt = clock.getDelta();
+  if(running){ trackFrame(); if(anchor.visible) easeShown(dt); }
+  glassAnchor.visible = anchor.visible && modelHolder.children.length > 0; glassAnchor.matrix.copy(anchor.matrix);
+  renderer.clear(); renderer.render(glassScene, camera3); renderer.clearDepth(); renderer.render(scene, camera3);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__chemcube = { get cube(){ return currentCube; }, get tracking(){ return anchor.visible; }, get pose(){ return {pos:shown.pos.toArray(), quat:shown.quat.toArray(), raw:prevPose}; }, settings };
+</script>
+</body>
+</html>
