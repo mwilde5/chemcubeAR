@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D-print cubes · ChemCube AR</title>
+<style>
+:root{--fg:#eef3ef;--muted:#a9bab0;--accent:#7fe0a8;--bg:#0f1a16;--panel:#16251f;--hair:rgba(238,243,239,.14);color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 18px 60px;display:grid;gap:18px}
+h1{margin:0;font-size:26px;font-weight:800}
+h1 span{color:var(--accent)}
+p{margin:0;color:var(--muted)}
+a{color:var(--accent)}
+.layout{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:18px;align-items:start}
+@media (max-width:820px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--hair);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
+.card h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+label{display:flex;gap:8px;align-items:center}
+label.stack{display:grid;gap:4px;color:var(--muted);font-size:14px}
+label.stack b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+input[type=number],input[type=text],select{background:#0f1a16;color:var(--fg);border:1px solid var(--hair);border-radius:6px;padding:8px 9px;font:inherit;width:100%}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=file]{color:var(--muted);font:inherit;max-width:100%}
+.row{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:700 15px/1 inherit;font-family:inherit;padding:13px 16px;border-radius:10px;border:0;background:var(--accent);color:#0b2116;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+#view{width:100%;aspect-ratio:1/1;border-radius:12px;border:1px solid var(--hair);background:radial-gradient(circle at 50% 40%,#2a3a33,#0d1512);display:block;touch-action:none}
+.parts{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.parts li{display:flex;gap:10px;align-items:center;font-size:14px}
+.sw{width:18px;height:18px;border-radius:4px;border:1px solid rgba(255,255,255,.3);flex:none}
+.small{font-size:13px}
+.err{color:#ff9d85}
+.status{font-size:13px;color:var(--muted);min-height:1.2em}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>3D-print <span>cubes</span></h1>
+    <p>A solid cube with the tags inlaid in black, flush with the surface, and an optional inlaid logo. Download a multi-part 3MF, assign a filament to each part in your slicer, and print. It tracks exactly like the paper cubes. <a href="print.html">Paper cubes</a> · <a href="./">Viewer</a></p>
+  </div>
+
+  <div class="layout">
+    <div style="display:grid;gap:18px">
+      <section class="card">
+        <h2>Cube</h2>
+        <label class="stack">Molecule <select id="cube"></select></label>
+        <label class="stack" id="otherRow" hidden>Cube number <input type="number" id="other" min="1" max="97" value="1"></label>
+        <div class="two">
+          <label class="stack">Edge <b id="edgeVal"></b><input type="range" id="edge" min="25" max="100" step="1" value="50"></label>
+          <label class="stack">Inlay depth <b id="depthVal"></b><input type="range" id="depth" min="0.4" max="2" step="0.2" value="0.6"></label>
+        </div>
+        <label class="stack">Bottom face
+          <select id="bottom"><option value="qr">QR code that opens the viewer</option><option value="tag">Tag</option><option value="plain">Plain</option></select>
+        </label>
+        <label class="stack" id="linkRow">Viewer link (for the QR code) <input type="text" id="link"></label>
+      </section>
+
+      <section class="card">
+        <h2>Logo</h2>
+        <label><input type="checkbox" id="logoOn" checked> Logo and text under the tag on the front and back</label>
+        <div id="logoOpts" style="display:grid;gap:12px">
+          <label class="stack">Logo image (PNG with a transparent or white background) <input type="file" id="logoFile" accept="image/png,image/jpeg,image/svg+xml"></label>
+          <label class="stack">Text under the logo <input type="text" id="logoText"></label>
+          <label class="stack">Colours
+            <select id="colours">
+              <option value="1">Black only (one extra filament)</option>
+              <option value="2">Black + 1 logo colour</option>
+              <option value="3">Black + 2 logo colours</option>
+              <option value="4">Black + 3 logo colours (full colour)</option>
+            </select>
+          </label>
+          <label class="stack">Logo width <b id="sizeVal"></b><input type="range" id="size" min="40" max="85" step="1" value="72"></label>
+          <p class="small">Fine detail in a logo, like small lettering or the crest's stars, needs a big cube. Below about 0.4 mm it won't print with a standard 0.4 mm nozzle.</p>
+        </div>
+      </section>
+    </div>
+
+    <div style="display:grid;gap:14px">
+      <canvas id="view"></canvas>
+      <div class="status" id="status">Loading…</div>
+      <section class="card">
+        <h2>Parts</h2>
+        <ul class="parts" id="parts"></ul>
+        <div class="row">
+          <button id="dl3mf" disabled>Download 3MF</button>
+          <button id="dlstl" class="ghost" disabled>Download STLs (.zip)</button>
+        </div>
+        <p class="small">In Bambu Studio, Orca or PrusaSlicer, the 3MF opens as one object made of parts. Give each part its filament: white for the body, black for the tags. If your slicer opens the parts as separate objects, load the STLs together and answer <i>Yes</i> when it asks to treat them as one object with multiple parts. Print with the bottom face on the plate.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/dictionaries/apriltag_36h11.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import Module from 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js';
+import { FACES } from './lib/cube.js?v=7';
+import { buildCube, toSTL, to3MF } from './lib/cube3d.js?v=8';
+
+const $ = id => document.getElementById(id);
+const status = (t, err) => { $('status').textContent = t; $('status').className = 'status' + (err ? ' err' : ''); };
+const slug = t => String(t).toLowerCase().replace(/α/g, 'alpha').replace(/β/g, 'beta').normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'cube';
+
+/* ---------- setup ---------- */
+let wasm, codes, molecules = [], brand = {}, logoImg = null, parts = [];
+try{ codes = new AR.Detector({dictionaryName:'APRILTAG_36h11'}).dictionary.codeList; }catch(e){ status('The tag library did not load. Check the internet connection and reload.', true); }
+const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+
+Promise.all([
+  Module().then(m => { m.setup(); wasm = m; }),
+  fetch('molecules.json', {cache:'no-cache'}).then(r => r.json()).then(async j => {
+    molecules = (j.molecules || []).slice().sort((a, b) => a.cube - b.cube); brand = j.brand || {};
+    const here = new URL('./', location.href).href;
+    $('link').value = location.protocol === 'https:' ? here : (j.viewer || here);
+    $('logoText').value = brand.subject || '';
+    for(const m of molecules){ const o = document.createElement('option'); o.value = m.cube; o.textContent = `Cube ${m.cube} · ${m.name}`; $('cube').appendChild(o); }
+    const o = document.createElement('option'); o.value = 'other'; o.textContent = 'Another cube number…'; $('cube').appendChild(o);
+    if(brand.logo) logoImg = await loadImg(brand.logo + '?v=' + Date.now());
+  }),
+]).then(() => { syncLabels(); rebuild(); }).catch(e => status('Could not start: ' + (e.message || e), true));
+
+/* ---------- options ---------- */
+const opt = () => ({
+  cube: $('cube').value === 'other' ? Math.max(1, Math.min(97, Math.round(+$('other').value || 1))) : +$('cube').value,
+  edge: +$('edge').value, depth: +$('depth').value, bottom: $('bottom').value,
+  logoOn: $('logoOn').checked, colours: +$('colours').value, size: +$('size').value / 100, text: $('logoText').value.trim(),
+});
+function syncLabels(){
+  $('edgeVal').textContent = $('edge').value + ' mm'; $('depthVal').textContent = (+$('depth').value).toFixed(1) + ' mm'; $('sizeVal').textContent = $('size').value + '%';
+  $('otherRow').hidden = $('cube').value !== 'other'; $('logoOpts').hidden = !$('logoOn').checked; $('linkRow').hidden = $('bottom').value !== 'qr';
+}
+let timer = null;
+const later = () => { syncLabels(); clearTimeout(timer); timer = setTimeout(rebuild, 350); };
+['cube', 'other', 'edge', 'depth', 'bottom', 'link', 'logoOn', 'logoText', 'colours', 'size'].forEach(id => $(id).addEventListener('input', later));
+$('logoFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if(!f) return;
+  const url = URL.createObjectURL(f); logoImg = await loadImg(url);
+  if(!logoImg) status('That image could not be read.', true); else later();
+});
+
+/* ---------- logo artwork -> coloured rectangles ---------- */
+const PPM = 12;   // raster resolution, pixels per mm
+const lum = (r, g, b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const sat = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? (mx - mn) / mx : 0; };
+// the logo's main colours, from clearly coloured pixels only (greys and anti-aliased edges are handled as black or white)
+function palette(data, n){
+  const counts = new Map();
+  for(let i = 0; i < data.length; i += 4){
+    const [r, g, b, a] = [data[i], data[i+1], data[i+2], data[i+3]];
+    if(a < 128 || Math.min(r, g, b) > 215 || sat(r, g, b) < 0.3) continue;
+    const k = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4);
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => [((k >> 8) & 15) * 16 + 8, ((k >> 4) & 15) * 16 + 8, (k & 15) * 16 + 8]);
+  const pick = [];
+  for(const c of sorted){ if(pick.length >= n) break; if(pick.every(p => Math.hypot(p[0]-c[0], p[1]-c[1], p[2]-c[2]) > 80)) pick.push(c); }
+  return pick;
+}
+function logoArt(o){
+  if(!o.logoOn || (!logoImg && !o.text)) return [];
+  const E = o.edge, f = FACES[0];
+  const tagBottom = (f.tag.ov - f.tag.s / 2) * E;
+  const top = tagBottom - 0.035 * E, bottom = -E / 2 + 0.04 * E, half = E / 2 - 0.05 * E;
+  const W = Math.round(2 * half * PPM), H = Math.round((top - bottom) * PPM);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  // layout: logo on top, text underneath; shrink both together if they don't fit
+  let lw = Math.min(o.size * E, 2 * half), lh = logoImg ? lw * logoImg.height / logoImg.width : 0;
+  let em = o.text ? 0.12 * E : 0, gap = logoImg && o.text ? 0.02 * E : 0;
+  const need = lh + gap + em * 0.95, k = Math.min(1, (top - bottom) / need);
+  lw *= k; lh *= k; em *= k; gap *= k;
+  if(logoImg) g.drawImage(logoImg, (W - lw * PPM) / 2, 0, lw * PPM, lh * PPM);
+  if(o.text){
+    g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    let px = em * PPM; g.font = `700 ${px}px Georgia, "Times New Roman", Times, serif`;
+    while(g.measureText(o.text).width > W * 0.96 && px > 6){ px -= 1; g.font = `700 ${px}px Georgia, "Times New Roman", Times, serif`; }
+    g.fillText(o.text, W / 2, (lh + gap) * PPM + px * 0.76);
+  }
+  const data = g.getImageData(0, 0, W, H).data;
+  // classify pixels: black-only, or the logo's own main colours (black text joins the tag black)
+  // colour 0 is always black; in colour mode the logo's own main colours follow
+  const pal = [[17, 17, 17], ...(o.colours > 1 ? palette(data, o.colours - 1) : [])];
+  const cls = new Int8Array(W * H).fill(-1);
+  for(let i = 0, p = 0; i < data.length; i += 4, p++){
+    const r = data[i], gg = data[i+1], b = data[i+2];
+    if(Math.min(r, gg, b) > 215) continue;
+    if(o.colours === 1 || sat(r, gg, b) < 0.3){ if(lum(r, gg, b) < (o.colours === 1 ? 0.78 : 0.6)) cls[p] = 0; continue; }
+    let best = -1, bd = Infinity;
+    for(let j = 1; j < pal.length; j++){ const q = pal[j], d = Math.hypot(q[0]-r, q[1]-gg, q[2]-b); if(d < bd){ bd = d; best = j; } }
+    if(best < 0 || Math.hypot(255 - r, 255 - gg, 255 - b) < bd) continue;     // closer to white: leave as body
+    cls[p] = best;
+  }
+  return pal.map((col, j) => {
+    const isBlack = lum(...col) < 0.25, color = isBlack ? '#111111' : hex(col);
+    // row runs, merged downwards while identical -> few rectangles
+    const rects = [], open = new Map();
+    for(let y = 0; y < H; y++){
+      const next = new Map();
+      let x = 0;
+      while(x < W){
+        if(cls[y * W + x] !== j){ x++; continue; }
+        let x2 = x; while(x2 < W && cls[y * W + x2] === j) x2++;
+        const key = x + ',' + x2, prev = open.get(key);
+        const v0 = top - (y + 1) / PPM;
+        if(prev){ prev[1] = v0; next.set(key, prev); }
+        else { const r = [-half + x / PPM, v0, -half + x2 / PPM, top - y / PPM]; rects.push(r); next.set(key, r); }
+        x = x2;
+      }
+      open.clear(); for(const [k2, v] of next) open.set(k2, v);
+    }
+    return { name: isBlack ? 'black' : 'logo ' + color, color, faces: { 0: rects, 2: rects } };
+  }).filter(l => l.faces[0].length);
+}
+
+/* ---------- build + preview ---------- */
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334433, 0.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(2, 4, 3); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(32, 1, 1, 2000);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true;
+const group = new THREE.Group(); scene.add(group);
+function resize(){ const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+(function loop(){ controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+let framed = 0;
+
+async function rebuild(){
+  if(!wasm || !codes) return;
+  const o = opt();
+  $('dl3mf').disabled = $('dlstl').disabled = true;
+  status('Building…');
+  await new Promise(r => setTimeout(r, 20));
+  try{
+    const t0 = performance.now();
+    let qr = null;
+    if(o.bottom === 'qr'){
+      const u = new URL($('link').value.trim() || './', location.href); u.searchParams.set('cube', o.cube);
+      qr = qrcode(0, 'M'); qr.addData(u.href); qr.make();
+    }
+    parts.forEach(p => p.manifold.delete && p.manifold.delete());
+    parts = buildCube(wasm, { cube:o.cube, edge:o.edge, depth:o.depth, codes, bottom:o.bottom, qr, art:logoArt(o) });
+    // preview (glTF/three y-up matches the cube frame: +y top, +z front)
+    group.clear();
+    for(const p of parts){
+      const m = p.manifold.getMesh();
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(m.vertProperties.length / m.numProp * 3);
+      for(let i = 0, j = 0; i < m.vertProperties.length; i += m.numProp, j += 3){ pos[j] = m.vertProperties[i]; pos[j+1] = m.vertProperties[i+1]; pos[j+2] = m.vertProperties[i+2]; }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setIndex(new THREE.BufferAttribute(m.triVerts.slice(), 1));
+      const flat = geo.toNonIndexed(); flat.computeVertexNormals();
+      group.add(new THREE.Mesh(flat, new THREE.MeshStandardMaterial({color:p.color, roughness:0.55, metalness:0})));
+    }
+    if(framed !== o.edge){ camera.position.set(o.edge * 1.9, o.edge * 1.5, o.edge * 2.4); controls.target.set(0, 0, 0); framed = o.edge; }
+    const name = o.cube && molecules.find(m => m.cube === o.cube)?.name;
+    $('parts').innerHTML = '';
+    for(const p of parts){
+      const li = document.createElement('li'); li.innerHTML = '<span class="sw"></span><span></span>';
+      li.firstChild.style.background = p.color; li.lastChild.textContent = `${p.name} (${p.color})`; $('parts').appendChild(li);
+    }
+    status(`Cube ${o.cube}${name ? ' · ' + name : ''} · ${o.edge} mm · ${parts.length} parts · built in ${Math.round(performance.now() - t0)} ms`);
+    $('dl3mf').disabled = $('dlstl').disabled = false;
+  }catch(e){ console.error(e); status('Could not build the cube: ' + (e.message || e), true); }
+}
+
+/* ---------- downloads ---------- */
+function save(bytes, name, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
+function baseName(){ const o = opt(); const m = molecules.find(x => x.cube === o.cube); return `chemcube-${o.cube}${m ? '-' + slug(m.name) : ''}-${o.edge}mm`; }
+$('dl3mf').addEventListener('click', async () => {
+  status('Writing the 3MF…');
+  const o = opt(), m = molecules.find(x => x.cube === o.cube);
+  const bytes = await to3MF(parts, `ChemCube ${o.cube}${m ? ' ' + m.name : ''}`, fflate.zipSync);
+  save(bytes, baseName() + '.3mf', 'model/3mf'); status('3MF downloaded.');
+});
+$('dlstl').addEventListener('click', () => {
+  const files = {}, b = baseName();
+  parts.forEach(p => { files[`${b}-${slug(p.name)}.stl`] = toSTL(p.manifold.getMesh(), p.name); });
+  save(fflate.zipSync(files, {level:6}), b + '-stl.zip', 'application/zip'); status('STL files downloaded.');
+});
+window.__p3d = { get parts(){ return parts; }, rebuild, opt, camera, controls, renderer, scene };
+</script>
+</body>
+</html>
