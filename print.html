@@ -72,14 +72,19 @@ import { FACES, tagFor } from './lib/cube.js?v=4';
 const $ = id => document.getElementById(id);
 const msg = (t, err) => { $('msg').textContent = t; $('msg').className = 'small' + (err ? ' err' : ''); };
 
-let molecules = [], codes = null, brand = {}, logo = null;
+let molecules = [], codes = null, brand = {}, logo = null, logoReady = Promise.resolve(null);
 try{ codes = new AR.Detector({dictionaryName:'APRILTAG_36h11'}).dictionary.codeList; }
 catch(e){ msg('The tag library did not load. Check the internet connection and reload.', true); }
 
 fetch('molecules.json', {cache:'no-cache'}).then(r => r.json()).then(j => {
   molecules = (j.molecules || []).slice().sort((a, b) => a.cube - b.cube);
   brand = j.brand || {};
-  if(brand.logo){ const i = new Image(); i.onload = () => { logo = i; }; i.src = brand.logo; }
+  if(brand.logo) logoReady = new Promise(res => {
+    const i = new Image();
+    i.onload = () => { logo = i; res(i); };
+    i.onerror = () => res(null);
+    i.src = brand.logo + '?v=' + Date.now();
+  });
   const here = new URL('./', location.href).href;
   $('link').value = location.protocol === 'https:' ? here : (j.viewer || here);
   $('list').innerHTML = '';
@@ -208,7 +213,7 @@ function makePDF(cubes, p, S, bottomQR){
   return doc;
 }
 
-$('go').addEventListener('click', () => {
+$('go').addEventListener('click', async () => {
   if(!codes || !window.jspdf || !window.qrcode) return msg('A library did not load. Check the internet connection and reload.', true);
   const chosen = [...document.querySelectorAll('#list input:checked')].map(i => +i.value);
   const cubes = molecules.filter(m => chosen.includes(m.cube));
@@ -216,6 +221,11 @@ $('go').addEventListener('click', () => {
   const p = paper(); syncEdge();
   const S = Math.max(30, Math.min(+$('edge').value || 60, maxEdge(p)));
   const bottomQR = document.querySelector('input[name=bottom]:checked').value === 'qr';
+  if(brand.logo && !logo){
+    msg('Loading the logo…');
+    await Promise.race([logoReady, new Promise(r => setTimeout(r, 8000))]);
+    if(!logo) return msg(`The logo (${brand.logo}) could not be loaded, so the PDF was not made. Reload the page and try again.`, true);
+  }
   makePDF(cubes, p, S, bottomQR).save(cubes.length === 1 ? `chemcube-${cubes[0].cube}.pdf` : `chemcubes-${p}-${S}mm.pdf`);
   msg(`${cubes.length} page${cubes.length > 1 ? 's' : ''} downloaded.`);
 });
