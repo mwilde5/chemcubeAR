@@ -4,8 +4,8 @@
     "logo": "assets/uop-logo.png",
     "subject": "Chemistry",
     "claims": [
-      { "headline": "Ranked #1", "text": "in Chemistry for Teaching Quality", "source": "The Times Good University Guide 2027" },
-      { "headline": "Ranked #1", "text": "in Chemistry for Teaching", "source": "National Student Survey 2026" }
+      { "text": "Ranked 1st for Teaching Quality", "source": "The Times Good University Guide 2027" },
+      { "text": "Ranked 1st for Teaching", "source": "National Student Survey 2026" }
     ]
   },
   "molecules": [
