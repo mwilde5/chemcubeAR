@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChemCube AR · Privacy and credits</title>
+<style>
+:root{--fg:#eef3ef;--muted:#a9bab0;--accent:#7fe0a8;--bg:#0f1a16;--panel:#16251f;--hair:rgba(238,243,239,.14);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 18px 60px;display:grid;gap:18px}
+h1{margin:0;font-size:26px;font-weight:800}
+h1 span{color:var(--accent)}
+h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+p,li{color:var(--muted);margin:0}
+p b,li b{color:var(--fg)}
+ul{margin:0;padding-left:20px;display:grid;gap:8px}
+a{color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--hair);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
+.lead{font-size:17px;color:var(--fg)}
+.small{font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <p class="small"><a href="./">← Back to ChemCube AR</a></p>
+  <h1>Privacy <span>and credits</span></h1>
+
+  <section class="card">
+    <h2>Your privacy</h2>
+    <p class="lead">ChemCube AR doesn't collect, send or keep any information about you.</p>
+    <p>There are no accounts, cookies, analytics or adverts, and no server of ours behind this site.</p>
+    <ul>
+      <li><b>Camera.</b> The picture is processed on your phone to find the cube, and is never uploaded or recorded unless you take a photo or video.</li>
+      <li><b>Photos and videos.</b> These stay on your phone unless you choose to save or share them.</li>
+      <li><b>Settings.</b> A few settings, such as calibration, which camera you use, molecule size and whether you've seen the tips, are saved in your phone's own browser so you don't need to set them again. Nobody else can see them. Clearing this site's data in your browser removes them.</li>
+      <li><b>Offline copy.</b> Your browser keeps a copy of the app's own files and molecule models so it works without a signal. It holds nothing about you.</li>
+      <li><b>Cube makers.</b> The print and 3D-print pages run entirely in your browser. A logo you load there isn't uploaded.</li>
+    </ul>
+    <p>This site is hosted on GitHub Pages. Like any web host, GitHub may keep standard server logs, including visitors' IP addresses, to keep the service secure. We can't see these. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</p>
+    <p>If you post a photo or video to social media, that platform's own terms apply. Before you post, check with a parent, carer or teacher that it's okay to share, and never include personal details such as your address or exact location.</p>
+  </section>
+
+  <section class="card">
+    <h2>Credits</h2>
+    <p>ChemCube AR is built on <a href="https://github.com/blockie82/tag-cube-ar">Tag Cube AR</a> by <b>Bruce Lockie</b>, released under the MIT License. The cube tracking and the design of the printable net are adapted from his work. Thank you, Bruce.</p>
+    <p>The 3D molecule models were generated with <a href="https://www.cheminfo.org">cheminfo.org</a>.</p>
+    <p>It also uses these open-source libraries:</p>
+    <ul>
+      <li><a href="https://threejs.org">three.js</a> for 3D graphics (MIT), with the <a href="https://github.com/zeux/meshoptimizer">meshoptimizer</a> (MIT) and <a href="https://github.com/google/draco">Draco</a> (Apache-2.0) model decoders</li>
+      <li><a href="https://github.com/damianofalcioni/js-aruco2">js-aruco2</a> for tag detection (MIT), with tag codes from the <a href="https://april.eecs.umich.edu/software/apriltag">AprilTag</a> project at the University of Michigan (BSD)</li>
+      <li><a href="https://github.com/parallax/jsPDF">jsPDF</a> for the printable cubes (MIT)</li>
+      <li><a href="https://github.com/kazuhikoarase/qrcode-generator">qrcode-generator</a> by Kazuhiko Arase (MIT). “QR Code” is a registered trademark of DENSO WAVE INCORPORATED.</li>
+      <li><a href="https://github.com/elalish/manifold">Manifold</a> for the 3D-print cubes (Apache-2.0)</li>
+      <li><a href="https://github.com/101arrowz/fflate">fflate</a> for 3MF and STL downloads (MIT)</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Licence</h2>
+    <p>ChemCube AR is free to use, copy, adapt and share under the <a href="https://github.com/mwilde5/chemcubeAR/blob/main/LICENSE">MIT License</a>. It comes with no warranty. The parts adapted from Tag Cube AR remain © 2026 blockie82 (Bruce Lockie), and each library keeps its own licence, listed in <a href="https://github.com/mwilde5/chemcubeAR/tree/main/vendor">the project’s vendor folder</a>.</p>
+  </section>
+</main>
+</body>
+</html>

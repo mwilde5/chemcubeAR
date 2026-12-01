@@ -1,8 +1,17 @@
 MIT License
 
 Copyright (c) 2026 mwilde5
-Portions (cube tracking in lib/cube.js and the printable net in print.html)
-Copyright (c) 2026 blockie82 — from https://github.com/blockie82/tag-cube-ar
+
+Portions of this software are adapted from Tag Cube AR by Bruce Lockie
+(GitHub: blockie82), https://github.com/blockie82/tag-cube-ar, under the
+MIT License: the cube tracking and pose solving in lib/cube.js and the
+printable net in print.html, which the 3D-print cube in lib/cube3d.js also
+follows. Those portions are:
+
+Copyright (c) 2026 blockie82
+
+Third-party libraries in vendor/ keep their own licences; see
+vendor/README.md.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

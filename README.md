@@ -66,9 +66,38 @@ Each cube carries six AprilTags from the tag36h11 family, one per face. All five
 | `lib/cube3d.js` | Builds the cube solid and its inlays, and writes 3MF and STL files |
 | `lib/showcase.js` | The virtual branded box, the light beam and the molecule's rise and spin |
 | `assets/uop-logo.png` | University logo used on the printed and virtual box |
+| `privacy.html` | Privacy and credits page, linked from the viewer and print pages |
+| `sw.js` | Keeps a copy of the app on the phone for offline use |
 
 Everything runs in the browser, and the camera picture never leaves the phone. The libraries are copied into `vendor/` (see its README for versions and licences), so nothing loads from outside the site. This matters on school networks that block code CDNs. `sw.js` keeps a copy on the phone for offline use.
 
+## Privacy
+
+ChemCube AR doesn't collect, send or keep any information about the people who use it. There are no accounts, cookies, analytics or adverts, and no server of ours behind the site.
+
+- The camera picture is processed on the phone and is never uploaded or recorded unless the user takes a photo or video.
+- Photos and videos stay on the phone unless the user chooses to save or share them.
+- A few settings (calibration, camera choice, molecule size and display options, whether the tips have been seen) are saved in that phone's own browser so they don't need setting again. Nobody else can see them, and clearing the site's data removes them.
+- The offline copy holds only the app's own files and molecule models.
+- The 3D-print maker handles any logo you load on your own computer. It isn't uploaded.
+
+The site is hosted on GitHub Pages. GitHub may keep standard server logs, including visitors' IP addresses, for security; see the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Anything shared to social media is covered by that platform's own terms. The same note is on the site as `privacy.html`.
+
 ## Credits
 
-The cube tracking and printable net are adapted from [Tag Cube AR](https://github.com/blockie82/tag-cube-ar) by blockie82 (MIT). Tag detection uses [js-aruco2](https://github.com/damianofalcioni/js-aruco2), and 3D rendering uses [three.js](https://threejs.org).
+ChemCube AR is built on [Tag Cube AR](https://github.com/blockie82/tag-cube-ar) by **Bruce Lockie** (blockie82), released under the MIT License. The cube tracking and pose solving, and the design of the printable net, are adapted from his work. Thank you, Bruce.
+
+The molecule models in `models/` were generated with [cheminfo.org](https://www.cheminfo.org).
+
+It also uses these open-source libraries, copied into `vendor/` with their licences:
+
+- [three.js](https://threejs.org) for 3D rendering (MIT), with the [meshoptimizer](https://github.com/zeux/meshoptimizer) decoder (MIT) and the [Draco](https://github.com/google/draco) decoder (Apache-2.0)
+- [js-aruco2](https://github.com/damianofalcioni/js-aruco2) for tag detection (MIT), including the tag36h11 codes from the [AprilTag](https://april.eecs.umich.edu/software/apriltag) project at the University of Michigan (BSD 2-Clause)
+- [jsPDF](https://github.com/parallax/jsPDF) for the printable cubes (MIT)
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase for the QR codes (MIT). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+- [Manifold](https://github.com/elalish/manifold) for the 3D-print cube solids (Apache-2.0)
+- [fflate](https://github.com/101arrowz/fflate) for the 3MF and STL downloads (MIT)
+
+## Licence
+
+ChemCube AR is released under the MIT License; see [LICENSE](LICENSE). The parts adapted from Tag Cube AR remain Copyright (c) 2026 blockie82. The libraries in `vendor/` keep their own licences; see [vendor/README.md](vendor/README.md).

@@ -2,9 +2,9 @@
    After the first visit the viewer works without a connection (or on patchy school Wi-Fi):
    - pages, molecules.json and lib/ code: network first, so updates show straight away, with the saved copy as a fallback
    - libraries in vendor/, the logo and molecule models: served from the saved copy, refreshed in the background */
-const CACHE = 'chemcube-v13';
+const CACHE = 'chemcube-v14';
 const SHELL = [
-  './', 'index.html', 'molecules.json', 'assets/uop-logo.png',
+  './', 'index.html', 'privacy.html', 'molecules.json', 'assets/uop-logo.png',
   'lib/cube.js?v=13', 'lib/showcase.js?v=13',
   'vendor/js-aruco2/cv.js', 'vendor/js-aruco2/aruco.js', 'vendor/js-aruco2/dictionaries/apriltag_36h11.js',
   'vendor/three/build/three.module.js',
