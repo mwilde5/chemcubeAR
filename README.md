@@ -9,24 +9,25 @@ Hold a printed paper cube up to a phone camera. On screen it becomes a white Uni
 
 1. Open the viewer on a phone, or scan the QR code on the bottom of any cube. The page asks for camera access the first time.
 2. Point the camera at a cube. The page reads which cube it is from the tags, shows the molecule and its name, and switches when you swap cubes.
-3. Use the button at the bottom left to switch between the front and back cameras. Settings also lists every camera, which helps on laptops.
-4. If the molecule slides about when you tilt the cube, open the settings (cog, bottom right) and adjust the camera field of view until it sits still. The setting is remembered on that phone.
+3. Use the button at the bottom left to switch between the front and back cameras. Settings also lists every camera, which helps on laptops. The front camera and laptop webcams show a mirror image, like a selfie, but molecules keep their true handedness.
+4. Tap the big round button to take a photo, or the red button to record a video of up to a minute. Both include the molecule's name. **Save or share** opens your phone's share sheet, or downloads the file on a computer.
+5. If the molecule slides about when you tilt the cube, open the settings (cog, bottom right) and adjust the camera field of view until it sits still. The setting is remembered on that phone.
 
-The camera picture is never mirrored, even on the front camera, so chiral molecules always show the correct enantiomer.
+Chiral molecules always show the correct enantiomer. When the picture is mirrored for the front camera, the molecule is mirrored back so the two cancel out.
 
 ## Branding
 
-The `brand` section of `molecules.json` sets the subject name, the logo and the ranking lines shown on all four sides of the virtual box. Each ranking has its wording and an italic source line, and any "1st", "2nd" and so on is picked out in gold. Update the years or wording there and the box changes. The printed cube uses the same logo and subject name under the tag on its front and back faces.
+The `brand` section of `molecules.json` sets the subject name, the logo and the ranking lines shown on all four sides of the virtual box. Each ranking has its wording and an italic source line, and any "1st", "2nd" and so on is picked out in gold. Update the years or wording there and the box changes. The printed cube carries the same logo and subject name on its bottom face, under the QR code.
 
 ## Printing cubes
 
 Open `print.html`, tick the molecules you want and download the PDF (one page per cube). Print at 100% / "Actual size", ideally on 160–220 gsm card. Cut the solid lines, fold the dashed lines with the print outside, and glue the tabs inside. Use the 50 mm bar on each page to check the printer hasn't rescaled it.
 
-By default the bottom face carries a QR code that opens the viewer with that cube's molecule ready. You can choose a sixth tag instead.
+By default the bottom face carries a QR code that opens the viewer with that cube's molecule ready, with the logo and subject name underneath. You can choose a sixth tag instead, which drops the logo.
 
 ## 3D-printing cubes
 
-`print3d.html` makes a solid cube for a multi-material printer. The body is white, and the tags, QR code and an optional logo with text are inlaid flush with the surface, 0.6 mm deep by default. Choose a molecule, the edge length and the logo options, check the 3D preview, then download:
+`print3d.html` makes a solid cube for a multi-material printer. The body is white, and the tags, QR code and an optional logo with text (on the bottom face, under the QR code) are inlaid flush with the surface, 0.6 mm deep by default. Choose a molecule, the edge length and the logo options, check the 3D preview, then download:
 
 - a **3MF**: one object made of coloured parts. Assign a filament to each part in Bambu Studio, Orca or PrusaSlicer.
 - **STL files** (one per colour) as a fallback. Load them together and treat them as one object with multiple parts.
@@ -46,7 +47,7 @@ The viewer itself doesn't change.
 
 ## How cubes are numbered
 
-Each cube carries six AprilTags from the tag36h11 family, one per face. The front and back faces have a slightly smaller tag with the logo and subject name underneath. The top, left and right faces have full-size tags. The bottom face's tag is replaced by the QR code unless you choose otherwise when printing. Cube N uses tag IDs 6(N−1) to 6(N−1)+5, in the order front, right, back, left, top, bottom. Cube 1 uses tags 0–5, cube 2 uses tags 6–11, and so on. The family has 587 tags, which allows up to 97 cubes.
+Each cube carries six AprilTags from the tag36h11 family, one per face. All five tag faces have full-size tags. The bottom face carries a smaller QR code, with the logo and subject name underneath. The bottom face's tag is replaced by the QR code unless you choose otherwise when printing. Cube N uses tag IDs 6(N−1) to 6(N−1)+5, in the order front, right, back, left, top, bottom. Cube 1 uses tags 0–5, cube 2 uses tags 6–11, and so on. The family has 587 tags, which allows up to 97 cubes.
 
 ## Files
 

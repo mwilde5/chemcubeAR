@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--fg);font:15px/1.45 sy
 video{object-fit:fill;background:#000}
 
 /* molecule label */
-.top{position:fixed;left:0;right:0;bottom:0;padding:34px 74px calc(env(safe-area-inset-bottom,0px) + 18px);text-align:center;pointer-events:none;
+.top{position:fixed;left:0;right:0;bottom:0;padding:34px 74px calc(env(safe-area-inset-bottom,0px) + 92px);text-align:center;pointer-events:none;
   background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.65));transition:opacity .25s}   /* name sits at the bottom: the molecule rises upwards */
 .top.dim{opacity:.45}
 #cubeNo{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -29,6 +29,23 @@ video{object-fit:fill;background:#000}
   border:1px solid var(--hair);background:rgba(0,0,0,.55);color:var(--fg);display:grid;place-items:center;cursor:pointer}
 .iconbtn svg{width:22px;height:22px}
 #flipBtn{right:auto;left:calc(env(safe-area-inset-left,0px) + 14px)}
+#stage.mirror{transform:scaleX(-1)}
+
+/* photo + video buttons, bottom centre */
+.capture{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:22px;align-items:center;z-index:2}
+.capture button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#shotBtn{width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.25);padding:0}
+#shotBtn:active{background:rgba(255,255,255,.7)}
+#recBtn{width:48px;height:48px;border-radius:50%;border:3px solid #fff;background:rgba(0,0,0,.35);display:grid;place-items:center;padding:0}
+#recBtn i{display:block;width:18px;height:18px;border-radius:50%;background:#ff3b30;transition:border-radius .2s,width .2s,height .2s}
+#recBtn.on i{width:16px;height:16px;border-radius:3px}
+#recTime{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);background:#ff3b30;color:#fff;font:600 14px/1 ui-monospace,Menlo,monospace;padding:7px 12px;border-radius:999px;z-index:3}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s;z-index:4}
+#flash.on{opacity:.8;transition:none}
+#shareSheet .card{max-height:90vh}
+#preview img,#preview video{width:100%;max-height:55vh;object-fit:contain;border-radius:10px;background:#000;display:block}
+.btnrow{display:flex;gap:10px}
+.btnrow>*{flex:1}
 
 /* panels */
 .sheet{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.6);z-index:5}
@@ -66,6 +83,13 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 <button class="iconbtn" id="flipBtn" aria-label="Switch between front and back camera" title="Switch camera" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-1.5-2h-7L7 7H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9 13a3 3 0 0 1 5.2-2"/><path d="M15 13a3 3 0 0 1-5.2 2"/><path d="M14.5 9.5v1.6h-1.6"/><path d="M9.5 16.5v-1.6h1.6"/></svg>
 </button>
+<div class="capture" id="capture" hidden>
+  <button id="recBtn" aria-label="Record a video" title="Record a video"><i></i></button>
+  <button id="shotBtn" aria-label="Take a photo" title="Take a photo"></button>
+  <span style="width:48px" aria-hidden="true"></span>
+</div>
+<div id="recTime" hidden>● 0:00</div>
+<div id="flash"></div>
 <button class="iconbtn" id="setBtn" aria-label="Settings" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
 </button>
@@ -79,6 +103,18 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     <button class="primary" id="startBtn">Start camera</button>
     <p class="err" id="startErr" hidden></p>
     <p class="small">No cubes yet? <a href="print.html">Print some</a>.</p>
+  </div>
+</div>
+
+<!-- photo / video result -->
+<div class="sheet" id="shareSheet" hidden>
+  <div class="card">
+    <div id="preview"></div>
+    <div class="btnrow">
+      <button class="primary" id="shareBtn">Save or share</button>
+      <button class="plain" id="shareClose">Close</button>
+    </div>
+    <p class="small" id="shareMsg"></p>
   </div>
 </div>
 
@@ -118,8 +154,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { solveCubePose, refineCorners, cubeOfTag, faceOfTag, MAX_CUBES } from './lib/cube.js?v=5';
-import { createShowcase } from './lib/showcase.js?v=6';
+import { solveCubePose, refineCorners, cubeOfTag, faceOfTag, MAX_CUBES } from './lib/cube.js?v=11';
+import { createShowcase } from './lib/showcase.js?v=11';
 
 const SMOOTH = 0.5;       // 0 = raw tracking, 0.95 = very smooth
 const $ = id => document.getElementById(id);
@@ -165,7 +201,19 @@ const camera3 = new THREE.PerspectiveCamera(50, 16/9, 0.01, 1000);   // stays at
 const anchor = new THREE.Group(); anchor.matrixAutoUpdate = false; anchor.visible = false; scene.add(anchor);
 // the virtual display box (branded box, glowing top, beam, molecule) — built once the brand details are loaded
 let showcase = null;
-const showReady = catReady.then(() => createShowcase(renderer, brand)).then(sc => { showcase = sc; sc.spinOn = settings.spin; anchor.add(sc.group); return sc; });
+const showReady = catReady.then(() => createShowcase(renderer, brand)).then(sc => { showcase = sc; sc.spinOn = settings.spin; anchor.add(sc.group); updateMirror(); return sc; });
+
+/* Front and laptop cameras are shown mirrored, like a selfie, so the cube moves the way you expect.
+   Mirroring the picture would also mirror the molecule (turning R into S), so the virtual box and molecule
+   are pre-mirrored in their own frame: the two mirrors cancel, and the molecule always shows its true handedness.
+   Rear cameras ('environment') are never mirrored. */
+let mirrored = false;
+function updateMirror(){
+  const fm = stream?.getVideoTracks()[0]?.getSettings().facingMode;
+  mirrored = !!stream && fm !== 'environment';
+  stage.classList.toggle('mirror', mirrored);
+  if(showcase) showcase.group.scale.x = mirrored ? -1 : 1;
+}
 
 /* ---------- models: loaded the first time a cube is seen, then kept ---------- */
 const loader = new GLTFLoader()
@@ -269,8 +317,8 @@ async function startCamera(){
   video.srcObject = stream;
   listCameras();
   try{ await video.play(); }catch(e){ return showStartErr('Tap Start camera to begin.'); }
-  running = true;
-  $('startSheet').hidden = true; $('setBtn').hidden = false; $('hint').hidden = false;
+  running = true; updateMirror();
+  $('startSheet').hidden = true; $('setBtn').hidden = false; $('hint').hidden = false; $('capture').hidden = false;
   layout(); updateIntrinsics();
   if(catalogue[urlCube] && currentCube == null){ setCube(urlCube); $('top').classList.add('dim'); }
 }
@@ -382,10 +430,99 @@ function loop(){
   if(running){ trackFrame(); if(anchor.visible) easeShown(dt); }
   if(showcase && anchor.visible) showcase.update(dt);
   renderer.render(scene, camera3);
+  if(recorder || shotPending) compose();     // straight after rendering, while the 3D picture is still in the buffer
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__chemcube = { get cube(){ return currentCube; }, get tracking(){ return anchor.visible; }, get pose(){ return {pos:shown.pos.toArray(), quat:shown.quat.toArray(), raw:prevPose}; }, settings };
+/* ---------- photo and video ---------- */
+// A capture is what's on screen: the camera picture cropped like the display, the 3D overlay, and the molecule's name.
+const cap = document.createElement('canvas'), cctx = cap.getContext('2d');
+let shotPending = false, recorder = null, recChunks = [], recStart = 0, recTimer = null, result = null;
+function sizeCapture(){
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, W = innerWidth, H = innerHeight;
+  const s = Math.max(W / vw, H / vh);
+  let cw = Math.min(vw, Math.round(W / s)), ch = Math.min(vh, Math.round(H / s));
+  cw -= cw % 2; ch -= ch % 2;                       // video encoders want even sizes
+  cap.width = cw; cap.height = ch;
+}
+function compose(){
+  const vw = video.videoWidth, vh = video.videoHeight; if(!vw) return;
+  const cw = cap.width, ch = cap.height, sx = (vw - cw) / 2, sy = (vh - ch) / 2, gl = renderer.domElement;
+  const kx = gl.width / vw, ky = gl.height / vh;
+  cctx.save();
+  if(mirrored){ cctx.translate(cw, 0); cctx.scale(-1, 1); }
+  cctx.drawImage(video, sx, sy, cw, ch, 0, 0, cw, ch);
+  cctx.drawImage(gl, sx * kx, sy * ky, cw * kx, ch * ky, 0, 0, cw, ch);
+  cctx.restore();
+  // caption: the name and note, as on screen
+  const name = $('top').hidden ? '' : $('molName').textContent, info = $('top').hidden ? '' : $('molInfo').textContent;
+  if(name){
+    const u = ch / 100;
+    const g = cctx.createLinearGradient(0, ch - 22 * u, 0, ch); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.65)');
+    cctx.fillStyle = g; cctx.fillRect(0, ch - 22 * u, cw, 22 * u);
+    cctx.textAlign = 'center'; cctx.fillStyle = '#eef3ef';
+    cctx.font = `750 ${Math.min(5.2 * u, cw / 12)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    cctx.fillText(name, cw / 2, ch - (info ? 7.5 : 4.5) * u);
+    if(info){ cctx.fillStyle = '#b7c6bd'; cctx.font = `500 ${Math.min(2.6 * u, cw / 22)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; cctx.fillText(info, cw / 2, ch - 3.4 * u); }
+  }
+  if(shotPending){
+    shotPending = false;
+    cap.toBlob(b => b && showResult(b, 'photo'), 'image/jpeg', 0.92);
+  }
+}
+const fileBase = () => 'chemcube' + (currentCube && catalogue[currentCube] ? '-' + catalogue[currentCube].name.toLowerCase().replace(/α/g, 'alpha').replace(/β/g, 'beta').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : '');
+$('shotBtn').addEventListener('click', () => {
+  if(!running || recorder) return;
+  sizeCapture(); shotPending = true;
+  $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 60);
+});
+function recType(){
+  if(!window.MediaRecorder) return null;
+  return ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) ?? '';
+}
+$('recBtn').addEventListener('click', () => {
+  if(!running) return;
+  if(recorder){ recorder.stop(); return; }
+  const type = recType();
+  if(type === null || !cap.captureStream) return alertMsg('This browser cannot record video. Photos still work.');
+  sizeCapture(); compose();
+  try{ recorder = new MediaRecorder(cap.captureStream(30), type ? {mimeType:type, videoBitsPerSecond:5e6} : {videoBitsPerSecond:5e6}); }
+  catch(e){ recorder = null; return alertMsg('Video recording is not available here.'); }
+  recChunks = [];
+  recorder.ondataavailable = e => { if(e.data && e.data.size) recChunks.push(e.data); };
+  recorder.onstop = () => {
+    const t = recorder.mimeType || type || 'video/webm';
+    recorder = null; clearInterval(recTimer); $('recTime').hidden = true; $('recBtn').classList.remove('on');
+    showResult(new Blob(recChunks, {type:t}), 'video');
+  };
+  recorder.start(500); recStart = performance.now();
+  $('recBtn').classList.add('on'); $('recTime').hidden = false;
+  const tick = () => { const sec = Math.floor((performance.now() - recStart) / 1000); $('recTime').textContent = `● ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; if(sec >= 60) recorder?.stop(); };
+  tick(); recTimer = setInterval(tick, 250);
+});
+function alertMsg(t){ $('preview').innerHTML = ''; $('shareMsg').textContent = t; $('shareBtn').hidden = true; $('shareSheet').hidden = false; }
+function showResult(blob, kind){
+  const ext = kind === 'photo' ? 'jpg' : (blob.type.includes('mp4') ? 'mp4' : 'webm');
+  result = new File([blob], `${fileBase()}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${ext}`, {type:blob.type});
+  const url = URL.createObjectURL(blob);
+  $('preview').innerHTML = kind === 'photo' ? '<img alt="Photo">' : '<video controls playsinline loop muted autoplay></video>';
+  $('preview').firstChild.src = url;
+  $('shareMsg').textContent = ''; $('shareBtn').hidden = false; $('shareSheet').hidden = false;
+}
+// Sharing needs a fresh tap on phones, so it happens from this button rather than straight after capture.
+$('shareBtn').addEventListener('click', async () => {
+  if(!result) return;
+  if(navigator.canShare && navigator.canShare({files:[result]})){
+    try{ await navigator.share({files:[result], title:'ChemCube AR'}); return; }
+    catch(e){ if(e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(result); a.download = result.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  $('shareMsg').textContent = 'Saved to your downloads.';
+});
+$('shareClose').addEventListener('click', () => { $('shareSheet').hidden = true; const m = $('preview').firstChild; if(m?.src) URL.revokeObjectURL(m.src); $('preview').innerHTML = ''; result = null; });
+
+window.__chemcube = { get cube(){ return currentCube; }, get tracking(){ return anchor.visible; }, get pose(){ return {pos:shown.pos.toArray(), quat:shown.quat.toArray(), raw:prevPose}; }, get mirrored(){ return mirrored; }, get result(){ return result; }, settings };
 </script>
 </body>
 </html>
