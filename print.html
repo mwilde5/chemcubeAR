@@ -129,6 +129,113 @@ function text(doc, str, x, y, pt, grey, opts = {}){
   doc.addImage(c.toDataURL('image/png'), 'PNG', left, y - mm * 1.0, w, h, 'txt:' + str + pt + grey + !!opts.bold, 'FAST');
 }
 
+
+/* ---------- how-to steps in the empty corners of the net ---------- */
+const BLUE = [13, 94, 172];
+// grey line drawing: a hand holding the finished cube, and a phone showing the molecule above it
+function howtoArt(wmm, hmm){
+  const k = 10, W = Math.round(wmm * k), H = Math.round(hmm * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.lineJoin = g.lineCap = 'round';
+  const ink = '#6d7378', u = H / 100;                 // u: 1% of the height
+  const line = (w = 0.9) => { g.strokeStyle = ink; g.lineWidth = w * u; g.stroke(); };
+  const poly = (pts, fill) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = fill; g.fill(); line(); };
+  // ---- hand + cube (left)
+  const cx = W * 0.27, cy = H * 0.50, a = 21 * u;      // cube centre and half-width
+  const top = [[cx, cy - a], [cx + a * 1.15, cy - a * 0.45], [cx, cy + a * 0.1], [cx - a * 1.15, cy - a * 0.45]];
+  const left = [[cx - a * 1.15, cy - a * 0.45], [cx, cy + a * 0.1], [cx, cy + a * 1.35], [cx - a * 1.15, cy + a * 0.8]];
+  const right = [[cx + a * 1.15, cy - a * 0.45], [cx, cy + a * 0.1], [cx, cy + a * 1.35], [cx + a * 1.15, cy + a * 0.8]];
+  // forearm and cupped palm under the cube
+  const skin = '#dadde0';
+  g.beginPath(); g.moveTo(cx - a * 0.55, cy + a * 1.55); g.lineTo(cx - a * 0.95, H + 2); g.lineTo(cx + a * 0.75, H + 2); g.lineTo(cx + a * 0.7, cy + a * 1.5); g.closePath();
+  g.fillStyle = skin; g.fill(); line();
+  g.beginPath(); g.ellipse(cx + a * 0.05, cy + a * 1.3, a * 1.32, a * 0.5, -0.08, 0, Math.PI * 2); g.fillStyle = skin; g.fill(); line();
+  poly(left, '#c4c8cc'); poly(right, '#b0b5ba'); poly(top, '#e9ebed');
+  // hint of a tag on each visible face
+  const mark = (q, fill) => { const [p0, p1, p2, p3] = q, lerp = (p, r, t) => [p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t];
+    const at = (s, t) => lerp(lerp(p0, p1, s), lerp(p3, p2, s), t);
+    g.beginPath(); [[0.18, 0.18], [0.82, 0.18], [0.82, 0.82], [0.18, 0.82]].forEach(([s1, t1], i) => { const [x, y] = at(s1, t1); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.closePath(); g.fillStyle = fill; g.fill(); };
+  mark(top, '#9a9fa4'); mark(left, '#868b90'); mark(right, '#7a7f84');
+  // thumb up the left face, four fingers wrapped round the right face
+  g.beginPath(); g.ellipse(cx - a * 0.98, cy + a * 0.6, a * 0.19, a * 0.5, 0.42, 0, Math.PI * 2); g.fillStyle = skin; g.fill(); line();
+  for(let i = 0; i < 4; i++){
+    g.beginPath(); g.ellipse(cx + a * 0.98, cy + a * (0.08 + i * 0.27), a * 0.34, a * 0.115, -0.47, 0, Math.PI * 2); g.fillStyle = skin; g.fill(); line(0.8);
+  }
+  // ---- phone (right)
+  const px = W * 0.74, py = H * 0.50, pw = 30 * u, ph = 84 * u, r = 6 * u;
+  g.save(); g.translate(px, py); g.rotate(-0.12);
+  g.beginPath(); g.roundRect(-pw / 2, -ph / 2, pw, ph, r); g.fillStyle = '#f2f3f4'; g.fill(); line(1.1);
+  g.beginPath(); g.roundRect(-pw / 2 + 2.2 * u, -ph / 2 + 6 * u, pw - 4.4 * u, ph - 12 * u, 2 * u); g.fillStyle = '#d5d8db'; g.fill();
+  g.beginPath(); g.arc(0, -ph / 2 + 3 * u, 0.9 * u, 0, Math.PI * 2); g.fillStyle = ink; g.fill();
+  // on screen: little box with a glow and a molecule rising out of it
+  const sa = 6.5 * u, sy = ph * 0.2;
+  g.beginPath(); g.moveTo(-sa, sy - sa * 0.4); g.lineTo(0, sy); g.lineTo(sa, sy - sa * 0.4); g.lineTo(0, sy - sa * 0.8); g.closePath(); g.fillStyle = '#fbfbfb'; g.fill(); line(0.6);
+  g.beginPath(); g.moveTo(-sa, sy - sa * 0.4); g.lineTo(-sa, sy + sa * 0.6); g.lineTo(0, sy + sa); g.lineTo(sa, sy + sa * 0.6); g.lineTo(sa, sy - sa * 0.4); g.moveTo(0, sy); g.lineTo(0, sy + sa); line(0.6);
+  const beam = g.createLinearGradient(0, sy - sa, 0, -ph * 0.3); beam.addColorStop(0, 'rgba(255,255,255,0.95)'); beam.addColorStop(1, 'rgba(255,255,255,0)');
+  g.beginPath(); g.moveTo(-sa * 0.7, sy - sa * 0.45); g.lineTo(-sa * 1.4, -ph * 0.3); g.lineTo(sa * 1.4, -ph * 0.3); g.lineTo(sa * 0.7, sy - sa * 0.45); g.closePath(); g.fillStyle = beam; g.fill();
+  const atoms = [[0, -14], [-6, -19], [6, -19], [-6, -26], [6, -26], [0, -31], [11, -15], [-11, -15], [0, -38]].map(([x, y]) => [x * u * 0.55, y * u * 0.55 + sy * 0.2]);
+  const bonds = [[0, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 5], [2, 6], [1, 7], [5, 8]];
+  g.strokeStyle = ink; g.lineWidth = 0.6 * u; bonds.forEach(([i, j]) => { g.beginPath(); g.moveTo(...atoms[i]); g.lineTo(...atoms[j]); g.stroke(); });
+  atoms.forEach(([x, y], i) => { g.beginPath(); g.arc(x, y, (i === 8 ? 1.7 : 2.1) * u, 0, Math.PI * 2); g.fillStyle = i === 8 ? '#8c9196' : '#a9aeb3'; g.fill(); g.lineWidth = 0.45 * u; g.stroke(); });
+  g.restore();
+  // dotted "looking at" arc from phone to cube
+  g.setLineDash([1.5 * u, 2.5 * u]); g.beginPath(); g.moveTo(px - pw * 0.6, py - ph * 0.2); g.quadraticCurveTo(W * 0.5, H * 0.08, cx + a * 1.3, cy - a * 0.75); line(0.7); g.setLineDash([]);
+  // sparkles
+  [[W * 0.5, H * 0.33, 3], [W * 0.56, H * 0.62, 2.2], [W * 0.45, H * 0.72, 1.6]].forEach(([x, y, r2]) => {
+    g.beginPath(); g.moveTo(x - r2 * u, y); g.lineTo(x + r2 * u, y); g.moveTo(x, y - r2 * u); g.lineTo(x, y + r2 * u); line(0.6); });
+  return c.toDataURL('image/png');
+}
+
+// one numbered step: blue circle + bold text (+ optional grey note). Returns the y below it.
+function step(doc, n, title, note, x, y, w, pt){
+  const R = pt * 0.19;
+  doc.setFillColor(...BLUE); doc.circle(x + R, y + R * 0.95, R, 'F');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(pt * 0.95); doc.setTextColor(255);
+  doc.text(String(n), x + R, y + R * 1.32, {align:'center'});
+  doc.setTextColor(25); doc.setFontSize(pt);
+  const lines = doc.splitTextToSize(title, w - 2 * R - 3);
+  doc.text(lines, x + 2 * R + 3, y + pt * 0.33, {lineHeightFactor:1.15});
+  let yy = y + pt * 0.33 + (lines.length - 1) * pt * 0.353 * 1.15;
+  if(note){
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(pt * 0.68); doc.setTextColor(95);
+    const nl = doc.splitTextToSize(note, w - 2 * R - 3);
+    doc.text(nl, x + 2 * R + 3, yy + pt * 0.32, {lineHeightFactor:1.2});
+    yy += pt * 0.32 + (nl.length - 1) * pt * 0.68 * 0.353 * 1.2;
+  }
+  doc.setFont('helvetica', 'normal');
+  return yy + pt * 0.3;
+}
+
+function drawSteps(doc, P, S, m, bottomQR, x0, y0, d){
+  const gap = 3, pt = Math.max(9, Math.min(14, S * 0.23));
+  // empty corners of the net: left of the top and bottom faces, and right of them (above / below the right and back faces)
+  const L = { x: MARGIN, w: x0 + S - d - gap - MARGIN };
+  const Rr = { x: x0 + 2 * S + d + gap, w: P.w - MARGIN - (x0 + 2 * S + d + gap) };
+  // 1 — top left
+  step(doc, 1, 'Cut the solid lines, fold the dashed lines and glue the tabs inside.', 'Fold with the printing on the outside. Glue the tabs to the inside of the next face, and keep the tags flat and clean.', L.x, y0 + 2, L.w, pt);
+  // illustration — top right
+  const artH = S - d - gap - 2, artW = Math.min(Rr.w, artH * 2.6);
+  doc.addImage(howtoArt(artW, artH), 'PNG', Rr.x + (Rr.w - artW) / 2, y0 + 1, artW, artH, 'howto-art', 'FAST');
+  // 2 — bottom left, pointing at the QR code on the base
+  const by = y0 + 2 * S + 4;
+  if(bottomQR){
+    const yEnd = step(doc, 2, 'Scan the QR code on the base of your cube with your phone camera.', null, L.x, by, L.w, pt);
+    const qrY = y0 + 2 * S + S * (0.5 - BOTTOM.qrV), ax0 = L.x + 2 * pt * 0.19 + 3, ay = Math.max(yEnd + 4, qrY);
+    const ax1 = x0 + S + (S - S * BOTTOM.qr) / 2 - 2;
+    doc.setDrawColor(...BLUE); doc.setLineWidth(0.9); doc.setLineDashPattern([], 0);
+    doc.lines([[ (ax1 - ax0) * 0.55, 0, (ax1 - ax0) * 0.8, qrY - ay, ax1 - ax0, qrY - ay ]], ax0, ay, [1, 1], 'S');
+    doc.setFillColor(...BLUE); doc.triangle(ax1 + 0.6, qrY, ax1 - 3.6, qrY - 2.2, ax1 - 3.6, qrY + 2.2, 'F');
+  }else{
+    step(doc, 2, 'On your phone, open:', $('link').value.trim() || new URL('./', location.href).href, L.x, by, L.w, pt);
+  }
+  // 3 and 4 — bottom right
+  let y = step(doc, 3, 'Open the link and allow the camera.', null, Rr.x, y0 + 2 * S + d + gap, Rr.w, pt);
+  step(doc, 4, `Hold up your cube and explore chemistry in 3D with the University of Plymouth!`, 'Turn the cube to see the molecule from every side, and use the camera buttons to take a photo or video to share.', Rr.x, y + 1.5, Rr.w, pt);
+}
+
 function drawCube(doc, P, S, m, bottomQR){
   const d = S * TAB, W = 4*S + d, H = 3*S;
   const x0 = (P.w - W) / 2, y0 = MARGIN + HEADER + Math.max(0, ((P.h - 2*MARGIN - HEADER) - H) / 2);
@@ -140,7 +247,6 @@ function drawCube(doc, P, S, m, bottomQR){
   doc.setFont('helvetica', 'bold'); text(doc, m.name, MARGIN, MARGIN + 6, 18, 20, {bold:true});
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(70);
   doc.text(`ChemCube ${m.cube}  ·  tag36h11 IDs ${first}–${first + 5}  ·  edge ${S} mm  ·  ${P.label}. Print at 100% / "Actual size", ideally on 160–220 gsm card.`, MARGIN, MARGIN + 11);
-  doc.text('Cut solid lines  ·  fold dashed lines with the print outside  ·  glue tabs inside  ·  keep the tags flat and clean.', MARGIN, MARGIN + 14.5);
   const bx = P.w - MARGIN - 50, by = MARGIN + 1;
   doc.setDrawColor(20); doc.setLineWidth(0.3); doc.setLineDashPattern([], 0);
   doc.line(bx, by, bx + 50, by); for(let i = 0; i <= 50; i += 10) doc.line(bx + i, by, bx + i, by + (i % 50 ? 1.5 : 2.5));
@@ -204,6 +310,7 @@ function drawCube(doc, P, S, m, bottomQR){
     }
   });
   doc.setLineDashPattern([], 0);
+  drawSteps(doc, P, S, m, bottomQR, x0, y0, d);
 }
 
 function makePDF(cubes, p, S, bottomQR){
