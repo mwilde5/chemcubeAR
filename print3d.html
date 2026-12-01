@@ -104,24 +104,24 @@ button:disabled{opacity:.45;cursor:default}
   </div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/dictionaries/apriltag_36h11.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script src="vendor/js-aruco2/cv.js"></script>
+<script src="vendor/js-aruco2/aruco.js"></script>
+<script src="vendor/js-aruco2/dictionaries/apriltag_36h11.js"></script>
+<script src="vendor/qrcode-generator/qrcode.js"></script>
+<script src="vendor/fflate/index.js"></script>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
 } }
 </script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import Module from 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js';
-import { FACES, BOTTOM } from './lib/cube.js?v=11';
-import { buildCube, toSTL, to3MF } from './lib/cube3d.js?v=11';
+import Module from './vendor/manifold-3d/manifold.js';
+import { FACES, BOTTOM } from './lib/cube.js?v=13';
+import { buildCube, toSTL, to3MF } from './lib/cube3d.js?v=13';
 
 const $ = id => document.getElementById(id);
 const status = (t, err) => { $('status').textContent = t; $('status').className = 'status' + (err ? ' err' : ''); };

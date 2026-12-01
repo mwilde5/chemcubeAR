@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#000;color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-#stage{position:fixed;left:0;top:0;width:100vw;height:100vh}
+#stage{position:fixed;left:0;top:0;width:100vw;height:100vh;touch-action:none}
 #stage>*{position:absolute;inset:0;width:100%;height:100%}
 video{object-fit:fill;background:#000}
 
@@ -45,6 +45,42 @@ video{object-fit:fill;background:#000}
 #shareSheet .card{max-height:90vh}
 #preview img,#preview video{width:100%;max-height:55vh;object-fit:contain;border-radius:10px;background:#000;display:block}
 .btnrow{display:flex;gap:10px}
+
+/* name chips over each cube when several are in view */
+#chips{position:fixed;inset:0;pointer-events:none;z-index:1}
+.chip{position:absolute;left:0;top:0;background:rgba(0,0,0,.6);border:1px solid var(--hair);color:#fff;font-weight:650;font-size:13px;padding:5px 11px;border-radius:999px;white-space:nowrap}
+
+/* calibrate: pill at the top right, progress toast at the top */
+#calBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);z-index:3;display:flex;align-items:center;gap:7px;
+  padding:9px 14px 9px 11px;border-radius:999px;border:1px solid var(--hair);background:rgba(0,0,0,.55);color:var(--fg);font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
+#calBtn svg{width:18px;height:18px}
+#calBtn.on{background:var(--accent);color:#0b2116;border-color:var(--accent)}
+#calToast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 32px));z-index:3;
+  background:var(--panel);border:1px solid var(--hair);border-radius:12px;padding:12px 14px;display:grid;gap:9px;font-size:14px}
+#calTrack{height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+#calBar{height:100%;width:0;background:var(--accent);transition:width .25s}
+
+/* info card */
+#infoCard{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translate(-50%,16px);opacity:0;transition:opacity .25s,transform .25s;z-index:3;
+  width:min(420px,calc(100vw - 28px));background:rgba(12,22,18,.94);border:1px solid var(--hair);border-radius:16px;padding:16px 18px 18px;display:grid;gap:8px}
+#infoCard.show{opacity:1;transform:translate(-50%,0)}
+body.info-open .top{opacity:0}
+#infoCard h3{margin:0;font-size:20px;font-weight:750;padding-right:30px}
+#infoCard .facts{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+#infoCard .facts b{color:var(--fg);font-weight:650}
+#infoCard sub{font-size:.72em}
+#infoCard p{margin:0;font-size:15px;line-height:1.45;color:#dbe5df}
+#infoClose{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--fg);font-size:18px;cursor:pointer}
+
+/* tips */
+#tips{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);opacity:0;transition:opacity .6s;display:grid;place-items:center;padding:24px;cursor:pointer}
+#tips.show{opacity:1}
+#tips ul{list-style:none;margin:0;padding:0;display:grid;gap:16px;max-width:330px}
+#tips li{color:#fff;font-size:18px;font-weight:600;line-height:1.35;display:flex;gap:12px;align-items:flex-start;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#tips li span{flex:none;width:28px;text-align:center}
+#tips .label{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
+#tips .dismiss{margin-top:6px;color:rgba(255,255,255,.7);font-size:14px;font-weight:500}
+#tipsArrow{position:fixed;top:calc(env(safe-area-inset-top,0px) + 50px);right:calc(env(safe-area-inset-right,0px) + 52px);width:120px;height:110px;pointer-events:none}
 .btnrow>*{flex:1}
 
 /* panels */
@@ -74,6 +110,31 @@ input[type=range]{width:100%;accent-color:var(--accent)}
   <canvas id="overlay"></canvas>
 </div>
 
+<div id="chips"></div>
+<button id="calBtn" hidden aria-label="Calibrate the camera for this phone">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>
+  Calibrate
+</button>
+<div id="calToast" hidden><div id="calMsg"></div><div id="calTrack"><div id="calBar"></div></div></div>
+<div id="infoCard" hidden>
+  <button id="infoClose" aria-label="Close">×</button>
+  <h3 id="infoName"></h3>
+  <div class="facts"><span id="infoFormulaRow">Formula <b id="infoFormula"></b></span><span id="infoMassRow">Molar mass <b id="infoMass"></b></span></div>
+  <p id="infoDesc"></p>
+</div>
+<div id="tips" hidden>
+  <svg id="tipsArrow" viewBox="0 0 120 110" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 104 C 40 96, 86 70, 96 14"/><path d="M84 24 L96 12 L106 27"/></svg>
+  <div>
+    <div class="label">Tips</div>
+    <ul>
+      <li><span>📐</span><div>Tap <b>Calibrate</b> once on this phone for steadier tracking</div></li>
+      <li><span>✋</span><div>Hold the cube by its edges, not over the patterns</div></li>
+      <li><span>👆</span><div>Swipe to turn the molecule, pinch to resize it</div></li>
+      <li><span>ℹ️</span><div>Tap the molecule to learn about it</div></li>
+    </ul>
+    <div class="dismiss">Tap anywhere to start</div>
+  </div>
+</div>
 <div class="top" id="top" hidden>
   <div id="cubeNo"></div>
   <div id="molName"></div>
@@ -128,26 +189,23 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     <label class="field" for="fov">Camera field of view <b id="fovVal"></b>
       <input type="range" id="fov" min="40" max="95" step="1">
     </label>
-    <p class="small">If the molecule slides about when you tilt the cube, move this slider until it sits still. Most phones need 60–70°.</p>
-    <label class="check" for="far"><input type="checkbox" id="far"> Small or distant cubes (slower)</label>
-    <label class="field" for="molSize">Molecule size <b id="molSizeVal"></b>
-      <input type="range" id="molSize" min="80" max="220" step="10">
-    </label>
+    <p class="small">Set automatically by <b>Calibrate</b> (top right). If the molecule still slides about when you tilt the cube, adjust it by hand until it sits still.</p>
+    <label class="check" for="far"><input type="checkbox" id="far"> Always use high detail (helps with small or distant cubes, slower)</label>
     <label class="check" for="spin"><input type="checkbox" id="spin"> Turn the molecule slowly</label>
     <label class="check" for="outline"><input type="checkbox" id="outline"> Outline the tags the camera sees</label>
-    <p class="small"><a href="print.html">Print cubes</a> · Tracking adapted from <a href="https://github.com/blockie82/tag-cube-ar">Tag Cube AR</a></p>
+    <p class="small"><a href="#" id="tipsAgain">Show tips again</a> · <a href="print.html">Print cubes</a> · Tracking adapted from <a href="https://github.com/blockie82/tag-cube-ar">Tag Cube AR</a></p>
     <button class="plain" id="setClose">Done</button>
   </div>
 </div>
 
 <!-- tag detector (js-aruco2) -->
-<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/dictionaries/apriltag_36h11.js"></script>
+<script src="vendor/js-aruco2/cv.js"></script>
+<script src="vendor/js-aruco2/aruco.js"></script>
+<script src="vendor/js-aruco2/dictionaries/apriltag_36h11.js"></script>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
 } }
 </script>
 
@@ -157,19 +215,22 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { solveCubePose, refineCorners, cubeOfTag, faceOfTag, MAX_CUBES } from './lib/cube.js?v=11';
-import { createShowcase } from './lib/showcase.js?v=12';
+import { solveCubePose, refineCorners, cubeOfTag, faceOfTag, MAX_CUBES } from './lib/cube.js?v=13';
+import { createShowcase } from './lib/showcase.js?v=13';
 
-const SMOOTH = 0.5;       // 0 = raw tracking, 0.95 = very smooth
+const SMOOTH = 0.5;          // 0 = raw tracking, 0.95 = very smooth
+const MAX_TRACKED = 4;       // cubes followed at once
+const HOLD_MS = 650;         // keep a cube on screen this long after its last good frame
 const $ = id => document.getElementById(id);
-let prevPose = null, lastSeen = 0, lastVideoTime = -1;
+let lastVideoTime = -1;
 
 /* ---------- settings, remembered on this device ---------- */
 const store = {
   get(k, d){ try{ const v = localStorage.getItem('chemcube.'+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('chemcube.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const settings = { fov: store.get('fov', 64), far: store.get('far', false), outline: store.get('outline', false), spin: store.get('spin', true), molSize: store.get('molSize', 150), camera: store.get('camera', null), facing: store.get('facing', 'environment') };
+const settings = { fov: store.get('fov', 64), far: store.get('far', false), outline: store.get('outline', false), spin: store.get('spin', true),
+  molSize: store.get('molSize', 150), camera: store.get('camera', null), facing: store.get('facing', 'environment'), calibrated: store.get('calibrated', false) };
 
 /* ---------- molecule list ---------- */
 const catalogue = {}; let brand = {};
@@ -187,7 +248,7 @@ catReady.then(() => {
 /* ---------- tag detector ---------- */
 let detector = null;
 try{ detector = new AR.Detector({dictionaryName:'APRILTAG_36h11', maxHammingDistance:3}); }
-catch(e){ showStartErr('The tag detector did not load. Check the internet connection and reload.'); }
+catch(e){ showStartErr('The tag detector did not load. Reload the page to try again.'); }
 
 /* ---------- three.js scene ---------- */
 const stage = $('stage'), video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d');
@@ -201,57 +262,96 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x334433, 0.6));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(1, 2, 1.5); scene.add(sun);
 const camera3 = new THREE.PerspectiveCamera(50, 16/9, 0.01, 1000);   // stays at the origin looking down -z
 
-const anchor = new THREE.Group(); anchor.matrixAutoUpdate = false; anchor.visible = false; scene.add(anchor);
-// the virtual display box (branded box, glowing top, beam, molecule) — built once the brand details are loaded
-let showcase = null;
-const showReady = catReady.then(() => createShowcase(renderer, brand)).then(sc => { showcase = sc; sc.spinOn = settings.spin; sc.size = settings.molSize / 100; anchor.add(sc.group); updateMirror(); return sc; });
-
 /* Front and laptop cameras are shown mirrored, like a selfie, so the cube moves the way you expect.
-   Mirroring the picture would also mirror the molecule (turning R into S), so the virtual box and molecule
-   are pre-mirrored in their own frame: the two mirrors cancel, and the molecule always shows its true handedness.
+   Mirroring the picture would also mirror the molecule (turning R into S), so each virtual box and molecule
+   is pre-mirrored in its own frame: the two mirrors cancel, and molecules always show their true handedness.
    Rear cameras ('environment') are never mirrored. */
 let mirrored = false;
 function updateMirror(){
   const fm = stream?.getVideoTracks()[0]?.getSettings().facingMode;
   mirrored = !!stream && fm !== 'environment';
   stage.classList.toggle('mirror', mirrored);
-  if(showcase) showcase.group.scale.x = mirrored ? -1 : 1;
+  for(const t of trackers.values()) if(t.sc) t.sc.group.scale.x = mirrored ? -1 : 1;
 }
 
 /* ---------- models: loaded the first time a cube is seen, then kept ---------- */
 const loader = new GLTFLoader()
-  .setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'))
+  .setDRACOLoader(new DRACOLoader().setDecoderPath(new URL('vendor/three/examples/jsm/libs/draco/gltf/', location.href).href))
   .setMeshoptDecoder(MeshoptDecoder);
-const models = new Map();
-function getModel(cube){
-  if(models.has(cube)) return models.get(cube);
+const sources = new Map();
+function getModel(cube){                 // the loaded file, shared by every tracker showing this cube
+  if(sources.has(cube)) return sources.get(cube);
   const m = catalogue[cube];
   if(!m) return Promise.resolve(null);
-  const load = new Promise((res, rej) => loader.load(m.file, g => res(g.scene), undefined, rej));
-  const p = Promise.all([load, showReady]).then(([obj, sc]) => sc.fit(obj));
-  models.set(cube, p); p.catch(() => models.delete(cube));
+  const p = new Promise((res, rej) => loader.load(m.file, g => res(g.scene), undefined, rej));
+  sources.set(cube, p); p.catch(() => sources.delete(cube));
   return p;
 }
 
-let currentCube = null;
-function setCube(n){
-  if(n === currentCube) return;
-  currentCube = n; showcase?.clear(); resetSmoothing();
-  const m = catalogue[n];
+/* ---------- one tracker per cube on screen ---------- */
+const CV2GL = new THREE.Matrix4().makeScale(1, -1, -1);
+const alphaFor = (dt, cutoff) => 1 / (1 + 1 / (2 * Math.PI * cutoff * dt));
+const trackers = new Map();
+class Tracker {
+  constructor(cube){
+    this.cube = cube; this.prevPose = null; this.lastSeen = 0; this.faces = 0; this.visible = false;
+    this.anchor = new THREE.Group(); this.anchor.matrixAutoUpdate = false; this.anchor.visible = false; scene.add(this.anchor);
+    this.euro = {valid:false, pos:new THREE.Vector3(), quat:new THREE.Quaternion(), vPos:0, vRot:0, t:0};
+    this.shown = {valid:false, pos:new THREE.Vector3(), quat:new THREE.Quaternion()};
+    this.chip = document.createElement('div'); this.chip.className = 'chip'; this.chip.hidden = true; $('chips').appendChild(this.chip);
+    const m = catalogue[cube];
+    this.chip.textContent = m ? m.name : `Cube ${cube}`;
+    this.sc = null;
+    createShowcase(renderer, brand).then(sc => {
+      if(this.gone) return;
+      this.sc = sc; sc.spinOn = settings.spin; sc.size = settings.molSize / 100; sc.group.scale.x = mirrored ? -1 : 1;
+      this.anchor.add(sc.group);
+      if(m) getModel(cube).then(obj => { if(!this.gone && obj) sc.setModel(sc.fit(obj.clone(true))); }).catch(() => { this.failed = true; updateLabel(); });
+    });
+  }
+  reset(){ this.euro.valid = this.shown.valid = false; this.prevPose = null; }
+  euroUpdate(p, q, now){
+    const e = this.euro;
+    if(!e.valid){ e.pos.copy(p); e.quat.copy(q); e.vPos = e.vRot = 0; e.t = now; e.valid = true; return; }
+    const dt = Math.min(0.2, Math.max(0.005, (now - e.t) / 1000)); e.t = now;
+    const minCut = 0.15 + 8 * Math.pow(1 - SMOOTH, 2), depth = Math.max(0.5, -p.z);
+    const speedP = p.distanceTo(e.pos) / dt / depth, speedR = e.quat.angleTo(q) / dt, ad = alphaFor(dt, 1.2);
+    e.vPos += ad * (speedP - e.vPos); e.vRot += ad * (speedR - e.vRot);
+    e.pos.lerp(p, alphaFor(dt, minCut + 5 * e.vPos)); e.quat.slerp(q, alphaFor(dt, minCut + 1.6 * e.vRot));
+  }
+  ease(dt){
+    const e = this.euro, s = this.shown; if(!e.valid) return;
+    if(!s.valid){ s.pos.copy(e.pos); s.quat.copy(e.quat); s.valid = true; }
+    const k = 1 - Math.exp(-dt / 0.03);
+    s.pos.lerp(e.pos, k); s.quat.slerp(e.quat, k);
+    this.anchor.matrix.compose(s.pos, s.quat, new THREE.Vector3(1, 1, 1));
+  }
+  dispose(){ this.gone = true; scene.remove(this.anchor); this.chip.remove(); trackers.delete(this.cube); }
+}
+
+// the cube the bottom label, info and captures refer to: the nearest one on screen
+let primary = null;
+function pickPrimary(){
+  let best = null, bz = Infinity;
+  for(const t of trackers.values()) if(t.visible && t.shown.valid && -t.shown.pos.z < bz){ bz = -t.shown.pos.z; best = t; }
+  const keep = primary && primary.visible && primary.shown.valid && best && -primary.shown.pos.z < bz * 1.12;
+  if(!keep && best && best !== primary){ primary = best; updateLabel(); }
+}
+function updateLabel(){
+  const t = primary || [...trackers.values()].sort((a, b) => b.lastSeen - a.lastSeen)[0];
+  if(!t){ return; }
+  const m = catalogue[t.cube];
   $('top').hidden = false;
-  $('cubeNo').textContent = `Cube ${n}`;
+  $('cubeNo').textContent = `Cube ${t.cube}`;
   $('molName').textContent = m ? m.name : 'Unassigned cube';
-  $('molInfo').textContent = m ? 'Loading…' : 'No molecule is set for this cube in molecules.json.';
-  if(!m) return;
-  getModel(n).then(w => {
-    if(currentCube !== n) return;
-    showcase.setModel(w); $('molInfo').textContent = m.info || '';
-  }).catch(() => { if(currentCube === n) $('molInfo').textContent = `Could not load ${m.file}`; });
+  $('molInfo').textContent = !m ? 'No molecule is set for this cube in molecules.json.' : t.failed ? `Could not load ${m.file}` : (m.info || '');
 }
 
 /* ---------- camera ---------- */
 const proc = document.createElement('canvas'), pctx = proc.getContext('2d', {willReadFrequently:true});
 let K = {fx:500, fy:500, cx:320, cy:180}, stream = null, running = false;
+// detail: how big a copy of each frame the detector looks at. Phones that keep up get more detail.
+let detail = settings.far ? 960 : ((navigator.hardwareConcurrency || 4) >= 6 ? 960 : 720), detectMs = 0;
 
 function layout(){
   // fill the screen with the video (cropping, like the phone's camera app); every layer is cropped the same way
@@ -260,17 +360,18 @@ function layout(){
   Object.assign(stage.style, {width:w+'px', height:h+'px', left:(W-w)/2+'px', top:(H-h)/2+'px'});
   renderer.setSize(w, h, false);
 }
+const focalFor = (fov, long) => (long / 2) / Math.tan(THREE.MathUtils.degToRad(fov) / 2);
 function updateIntrinsics(){
   const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
-  const long = settings.far ? 960 : 640, sc = long / Math.max(vw, vh);
+  const long = Math.min(detail, Math.max(vw, vh)), sc = long / Math.max(vw, vh);
   const pw = Math.round(vw * sc), ph = Math.round(vh * sc);
   proc.width = overlay.width = pw; proc.height = overlay.height = ph;
-  // the field of view setting is measured across the long side of the picture
-  const f = (long / 2) / Math.tan(THREE.MathUtils.degToRad(settings.fov) / 2);
+  // the field of view is measured across the long side of the picture
+  const f = focalFor(settings.fov, Math.max(pw, ph));
   K = {fx:f, fy:f, cx:pw/2, cy:ph/2};
   camera3.fov = THREE.MathUtils.radToDeg(2 * Math.atan((ph/2) / f));
   camera3.aspect = pw / ph; camera3.updateProjectionMatrix();
-  prevPose = null;
+  for(const t of trackers.values()) t.prevPose = null;
 }
 function stopStream(){ if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } }
 async function listCameras(){
@@ -286,12 +387,11 @@ function showStartErr(msg){ $('startErr').textContent = msg; $('startErr').hidde
 
 async function startCamera(){
   $('startErr').hidden = true;
-  if(!detector) return showStartErr('The tag detector did not load. Check the internet connection and reload.');
+  if(!detector) return showStartErr('The tag detector did not load. Reload the page to try again.');
   if(!navigator.mediaDevices?.getUserMedia) return showStartErr('This browser cannot open the camera here. The page must be opened from an https:// address.');
   await catReady;
   // Rear camera on phones, or the camera chosen in settings. If one won't open (in use, an infrared
   // face-unlock camera, a camera facing away), try the others before giving up.
-  // The picture is never mirrored, so chiral molecules always show the right enantiomer.
   const size = {width:{ideal:1280}, height:{ideal:720}};
   const attempts = [];
   if(settings.camera) attempts.push({deviceId:{exact:settings.camera}, ...size});
@@ -321,9 +421,11 @@ async function startCamera(){
   listCameras();
   try{ await video.play(); }catch(e){ return showStartErr('Tap Start camera to begin.'); }
   running = true; updateMirror();
-  $('startSheet').hidden = true; $('setBtn').hidden = false; $('hint').hidden = false; $('capture').hidden = false;
+  $('startSheet').hidden = true;
+  for(const id of ['setBtn', 'hint', 'capture', 'calBtn']) $(id).hidden = false;
   layout(); updateIntrinsics();
-  if(catalogue[urlCube] && currentCube == null){ setCube(urlCube); $('top').classList.add('dim'); }
+  if(catalogue[urlCube] && !trackers.size){ const t = new Tracker(urlCube); trackers.set(urlCube, t); primary = t; updateLabel(); $('top').classList.add('dim'); }
+  showTips();
 }
 $('startBtn').addEventListener('click', startCamera);
 video.addEventListener('resize', () => { layout(); updateIntrinsics(); });   // e.g. phone rotated
@@ -331,11 +433,10 @@ addEventListener('resize', layout);
 startCamera();   // try straight away; the browser asks for permission the first time
 
 /* ---------- settings panel ---------- */
-const syncSettings = () => { $('fov').value = settings.fov; $('fovVal').textContent = settings.fov + '°'; $('far').checked = settings.far; $('outline').checked = settings.outline; $('spin').checked = settings.spin; $('molSize').value = settings.molSize; $('molSizeVal').textContent = settings.molSize + '%'; };
+const syncSettings = () => { $('fov').value = settings.fov; $('fovVal').textContent = settings.fov + '°'; $('far').checked = settings.far; $('outline').checked = settings.outline; $('spin').checked = settings.spin; };
 syncSettings();
 $('setBtn').addEventListener('click', () => { $('setSheet').hidden = false; listCameras(); });
 $('flipBtn').addEventListener('click', () => {
-  // flip front <-> back. The picture stays unmirrored even on the front camera, so molecules keep their true handedness.
   const cur = stream?.getVideoTracks()[0]?.getSettings().facingMode;
   settings.facing = (cur || settings.facing) === 'user' ? 'environment' : 'user';
   settings.camera = null; store.set('facing', settings.facing); store.set('camera', null);
@@ -344,37 +445,12 @@ $('flipBtn').addEventListener('click', () => {
 $('camera').addEventListener('change', e => { settings.camera = e.target.value; store.set('camera', settings.camera); running = false; startCamera(); });
 $('setClose').addEventListener('click', () => { $('setSheet').hidden = true; });
 $('fov').addEventListener('input', e => { settings.fov = +e.target.value; store.set('fov', settings.fov); syncSettings(); updateIntrinsics(); });
-$('far').addEventListener('change', e => { settings.far = e.target.checked; store.set('far', settings.far); updateIntrinsics(); });
+$('far').addEventListener('change', e => { settings.far = e.target.checked; store.set('far', settings.far); detail = settings.far ? 960 : 720; updateIntrinsics(); });
 $('outline').addEventListener('change', e => { settings.outline = e.target.checked; store.set('outline', settings.outline); });
-$('molSize').addEventListener('input', e => { settings.molSize = +e.target.value; store.set('molSize', settings.molSize); syncSettings(); if(showcase) showcase.size = settings.molSize / 100; });
-$('spin').addEventListener('change', e => { settings.spin = e.target.checked; store.set('spin', settings.spin); if(showcase) showcase.spinOn = settings.spin; });
-
-/* ---------- smoothing (One Euro filter + per-frame easing, from Tag Cube AR) ---------- */
-const euro = {valid:false, pos:new THREE.Vector3(), quat:new THREE.Quaternion(), vPos:0, vRot:0, t:0};
-const shown = {valid:false, pos:new THREE.Vector3(), quat:new THREE.Quaternion()};
-const alphaFor = (dt, cutoff) => 1 / (1 + 1 / (2 * Math.PI * cutoff * dt));
-function resetSmoothing(){ euro.valid = shown.valid = false; prevPose = null; }
-function euroUpdate(p, q, now){
-  if(!euro.valid){ euro.pos.copy(p); euro.quat.copy(q); euro.vPos = euro.vRot = 0; euro.t = now; euro.valid = true; return; }
-  const dt = Math.min(0.2, Math.max(0.005, (now - euro.t) / 1000)); euro.t = now;
-  const minCut = 0.15 + 8 * Math.pow(1 - SMOOTH, 2);
-  const depth = Math.max(0.5, -p.z);
-  const speedP = p.distanceTo(euro.pos) / dt / depth, speedR = euro.quat.angleTo(q) / dt;
-  const ad = alphaFor(dt, 1.2);
-  euro.vPos += ad * (speedP - euro.vPos); euro.vRot += ad * (speedR - euro.vRot);
-  euro.pos.lerp(p, alphaFor(dt, minCut + 5 * euro.vPos));
-  euro.quat.slerp(q, alphaFor(dt, minCut + 1.6 * euro.vRot));
-}
-function easeShown(dt){
-  if(!euro.valid) return;
-  if(!shown.valid){ shown.pos.copy(euro.pos); shown.quat.copy(euro.quat); shown.valid = true; }
-  const k = 1 - Math.exp(-dt / 0.03);
-  shown.pos.lerp(euro.pos, k); shown.quat.slerp(euro.quat, k);
-  anchor.matrix.compose(shown.pos, shown.quat, new THREE.Vector3(1, 1, 1));
-}
+$('spin').addEventListener('change', e => { settings.spin = e.target.checked; store.set('spin', settings.spin); for(const t of trackers.values()) if(t.sc) t.sc.spinOn = settings.spin; });
+$('tipsAgain').addEventListener('click', e => { e.preventDefault(); $('setSheet').hidden = true; showTips(true); });
 
 /* ---------- tracking ---------- */
-const CV2GL = new THREE.Matrix4().makeScale(1, -1, -1);
 const tmpM = new THREE.Matrix4(), tmpP = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3();
 
 function trackFrame(){
@@ -383,9 +459,13 @@ function trackFrame(){
   pctx.drawImage(video, 0, 0, proc.width, proc.height);
   const img = pctx.getImageData(0, 0, proc.width, proc.height);
   let found = [];
+  const t0 = performance.now();
   try{ found = detector.detectImage(proc.width, proc.height, img.data); }catch(e){}
+  // phones that can't keep up drop to less detail (unless "high detail" is switched on)
+  detectMs = detectMs ? detectMs * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0;
+  if(!settings.far && detail > 640 && detectMs > 45){ detail = 640; detectMs = 0; updateIntrinsics(); }
 
-  // group the tags by cube; follow the cube showing the most faces (the current one wins ties)
+  // group the tags by cube, best-seen cubes first
   const groups = new Map();
   for(const m of found){
     if(m.id < 0) continue;
@@ -393,16 +473,11 @@ function trackFrame(){
     if(!groups.has(c)) groups.set(c, []);
     groups.get(c).push(m);
   }
-  let cube = null, best = 0;
-  for(const [c, arr] of groups){ const n = new Set(arr.map(m => m.id)).size + (c === currentCube ? 0.5 : 0); if(n > best){ best = n; cube = c; } }
-
-  let markers = [];
-  if(cube != null){
-    if(cube !== currentCube) setCube(cube);
+  const ranked = [...groups.entries()].map(([c, arr]) => {
     const byFace = {};
-    for(const m of groups.get(cube)){ const f = faceOfTag(m.id); if(!byFace[f] || m.hammingDistance < byFace[f].hammingDistance) byFace[f] = m; }
-    markers = Object.entries(byFace).map(([f, m]) => ({id:+f, corners:refineCorners(detector.grey, m.corners)}));
-  }
+    for(const m of arr){ const f = faceOfTag(m.id); if(!byFace[f] || m.hammingDistance < byFace[f].hammingDistance) byFace[f] = m; }
+    return [c, Object.entries(byFace).map(([f, m]) => ({id:+f, corners:refineCorners(detector.grey, m.corners)}))];
+  }).sort((a, b) => b[1].length - a[1].length).slice(0, MAX_TRACKED);
 
   octx.clearRect(0, 0, overlay.width, overlay.height);
   if(settings.outline){
@@ -411,19 +486,170 @@ function trackFrame(){
   }
 
   const now = performance.now();
-  const pose = markers.length ? solveCubePose(markers, K, (now - lastSeen < 250) ? prevPose : null) : null;
-  if(pose && pose.rms < Math.max(3, proc.width / 160)){
-    prevPose = pose;
-    const R = pose.R, t = pose.t;
-    tmpM.set(R[0],R[1],R[2],t[0], R[3],R[4],R[5],t[1], R[6],R[7],R[8],t[2], 0,0,0,1).premultiply(CV2GL);
+  if(calib) calibrateSample(ranked, now);
+  for(const [c, markers] of ranked){
+    let t = trackers.get(c);
+    if(!t){
+      if(trackers.size >= MAX_TRACKED){   // make room by dropping the longest-unseen cube
+        const old = [...trackers.values()].filter(x => !x.visible).sort((a, b) => a.lastSeen - b.lastSeen)[0];
+        if(!old) continue; old.dispose();
+      }
+      t = new Tracker(c); trackers.set(c, t);
+    }
+    const pose = solveCubePose(markers, K, (now - t.lastSeen < 300) ? t.prevPose : null);
+    // a single face seen at a steep angle fits less exactly, so it's allowed a little more error
+    const limit = markers.length >= 2 ? Math.max(3, proc.width / 160) : Math.max(4.5, proc.width / 110);
+    if(!pose || pose.rms > limit) continue;
+    const R = pose.R, tv = pose.t;
+    tmpM.set(R[0],R[1],R[2],tv[0], R[3],R[4],R[5],tv[1], R[6],R[7],R[8],tv[2], 0,0,0,1).premultiply(CV2GL);
     tmpM.decompose(tmpP, tmpQ, tmpS);
-    if(!anchor.visible){ resetSmoothing(); if(now - lastSeen > 1200) showcase?.rise(); }   // re-acquired: snap into place, and rise again after a real gap
-    prevPose = pose; lastSeen = now;
-    euroUpdate(tmpP, tmpQ, now);
-    anchor.visible = true; $('hint').hidden = true; $('top').classList.remove('dim');
-  }else if(now - lastSeen > 400){
-    anchor.visible = false; resetSmoothing();
-    $('hint').hidden = false; $('top').classList.add('dim');
+    if(!t.visible){ t.reset(); if(now - t.lastSeen > 1200) t.sc?.rise(); }   // re-acquired: snap into place, and rise again after a real gap
+    t.prevPose = pose; t.lastSeen = now; t.faces = markers.length;
+    t.euroUpdate(tmpP, tmpQ, now);
+    t.visible = t.anchor.visible = true;
+  }
+  let any = false;
+  for(const t of [...trackers.values()]){
+    if(t.visible && now - t.lastSeen > HOLD_MS){ t.visible = t.anchor.visible = false; t.reset(); }
+    if(!t.visible && now - t.lastSeen > 20000 && t !== primary) t.dispose();
+    any = any || t.visible;
+  }
+  $('hint').hidden = any; $('top').classList.toggle('dim', !any);
+  pickPrimary();
+}
+
+/* ---------- auto-calibrate: find this phone's field of view from the cube's own shape ---------- */
+// With two or three faces in view, only the right field of view makes all their corners fit one cube exactly,
+// so each candidate angle is scored by how badly the cube fits, over a few seconds of turning.
+const FOVS = []; for(let f = 40; f <= 95; f += 1) FOVS.push(f);
+let calib = null;
+function startCalibration(){
+  calib = { score: new Float64Array(FOVS.length), n: 0, last: 0, start: performance.now() };
+  $('calToast').hidden = false; $('calMsg').textContent = 'Hold a cube so you can see two or three faces, and turn it slowly.'; $('calBar').style.width = '0%';
+  $('calBtn').classList.add('on'); hideTips();
+}
+function finishCalibration(ok, text){
+  calib = null; $('calBtn').classList.remove('on');
+  $('calMsg').textContent = text; $('calBar').style.width = ok ? '100%' : '0%';
+  setTimeout(() => { if(!calib) $('calToast').hidden = true; }, ok ? 2600 : 4500);
+}
+function calibrateSample(ranked, now){
+  if(now - calib.start > 30000) return finishCalibration(false, 'Couldn’t see two faces at once. Try again in good light, turning the cube slowly.');
+  if(now - calib.last < 200) return;
+  const best = ranked.find(([, m]) => m.length >= 2); if(!best) return;
+  const markers = best[1], long = Math.max(proc.width, proc.height), errs = [];
+  for(const fov of FOVS){
+    const f = focalFor(fov, long);
+    const p = solveCubePose(markers, {fx:f, fy:f, cx:proc.width / 2, cy:proc.height / 2}, null);
+    errs.push(p ? p.rms : Infinity);
+  }
+  const lo = Math.min(...errs); if(!isFinite(lo)) return;
+  errs.forEach((e, i) => { calib.score[i] += isFinite(e) ? (e / lo) : 50; });   // scaled per sample so every view counts equally
+  calib.n++; calib.last = now;
+  $('calBar').style.width = Math.min(100, calib.n / 15 * 100) + '%';
+  if(calib.n < 15) return;
+  let i = 0; calib.score.forEach((s, j) => { if(s < calib.score[i]) i = j; });
+  let fov = FOVS[i];
+  if(i > 0 && i < FOVS.length - 1){   // parabola through the best three for a finer answer
+    const a = calib.score[i - 1], b = calib.score[i], c = calib.score[i + 1], d = a - 2 * b + c;
+    if(d > 0) fov += 0.5 * (a - c) / d;
+  }
+  if(i === 0 || i === FOVS.length - 1) return finishCalibration(false, 'That didn’t give a clear answer. Try again, turning the cube slowly so two or three faces show.');
+  settings.fov = Math.round(fov); settings.calibrated = true;
+  store.set('fov', settings.fov); store.set('calibrated', true); syncSettings(); updateIntrinsics();
+  finishCalibration(true, `Calibrated: ${settings.fov}°. Saved on this phone.`);
+}
+$('calBtn').addEventListener('click', () => calib ? finishCalibration(false, 'Calibration cancelled.') : startCalibration());
+
+/* ---------- touch: swipe turns the molecule, pinch resizes, tap shows its details ---------- */
+const ray = new THREE.Raycaster(), ptr = new Map();
+let gesture = null;
+function screenToNDC(x, y){
+  const r = stage.getBoundingClientRect();
+  let nx = (x - r.left) / r.width * 2 - 1; const ny = -(y - r.top) / r.height * 2 + 1;
+  if(mirrored) nx = -nx;
+  return new THREE.Vector2(nx, ny);
+}
+function trackerAt(x, y){
+  ray.setFromCamera(screenToNDC(x, y), camera3);
+  let hit = null, hd = Infinity;
+  for(const t of trackers.values()){
+    if(!t.visible || !t.sc) continue;
+    const h = ray.intersectObjects(t.sc.pickables(), true)[0];
+    if(h && h.distance < hd){ hd = h.distance; hit = t; }
+  }
+  return hit;
+}
+stage.addEventListener('pointerdown', e => {
+  ptr.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(ptr.size === 1) gesture = { kind:'tap', x0:e.clientX, y0:e.clientY, t0:performance.now(), target: trackerAt(e.clientX, e.clientY) || primary };
+  else if(ptr.size === 2){ const [a, b] = [...ptr.values()]; gesture = { kind:'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y), size0: settings.molSize }; }
+  try{ stage.setPointerCapture(e.pointerId); }catch(err){}
+  hideTips();
+});
+stage.addEventListener('pointermove', e => {
+  const p = ptr.get(e.pointerId); if(!p || !gesture) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if(gesture.kind === 'pinch' && ptr.size === 2){
+    const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    settings.molSize = Math.round(Math.max(60, Math.min(260, gesture.size0 * d / gesture.d0)));
+    for(const t of trackers.values()) if(t.sc) t.sc.size = settings.molSize / 100;
+    return;
+  }
+  if(ptr.size !== 1) return;
+  if(gesture.kind === 'tap' && Math.hypot(e.clientX - gesture.x0, e.clientY - gesture.y0) > 10) gesture.kind = 'turn';
+  if(gesture.kind === 'turn' && gesture.target?.sc) gesture.target.sc.rotateBy((mirrored ? -dx : dx) * 0.012, dy * 0.012);
+});
+function endPointer(e){
+  ptr.delete(e.pointerId);
+  if(!gesture) return;
+  if(gesture.kind === 'pinch' && ptr.size < 2){ store.set('molSize', settings.molSize); gesture = null; return; }
+  if(ptr.size) return;
+  if(gesture.kind === 'tap' && performance.now() - gesture.t0 < 400){
+    const t = trackerAt(gesture.x0, gesture.y0);
+    if(t) showInfo(t.cube); else hideInfo();
+  }
+  gesture = null;
+}
+stage.addEventListener('pointerup', endPointer); stage.addEventListener('pointercancel', endPointer);
+
+/* ---------- info card ---------- */
+const formulaHTML = f => String(f || '').replace(/(\d+)/g, '<sub>$1</sub>');
+function showInfo(cube){
+  const m = catalogue[cube]; if(!m) return;
+  $('infoName').textContent = m.name;
+  $('infoFormula').innerHTML = m.formula ? formulaHTML(m.formula) : '';
+  $('infoMass').textContent = m.mass ? `${Number(m.mass).toFixed(2)} g mol⁻¹` : '';
+  $('infoMassRow').hidden = !m.mass; $('infoFormulaRow').hidden = !m.formula;
+  $('infoDesc').textContent = m.description || m.info || '';
+  $('infoCard').hidden = false; requestAnimationFrame(() => $('infoCard').classList.add('show'));
+  document.body.classList.add('info-open');
+}
+function hideInfo(){ document.body.classList.remove('info-open'); $('infoCard').classList.remove('show'); setTimeout(() => { if(!$('infoCard').classList.contains('show')) $('infoCard').hidden = true; }, 250); }
+$('infoClose').addEventListener('click', hideInfo);
+
+/* ---------- tips: fade in once per phone ---------- */
+let tipsTimer = null;
+function showTips(force){
+  if(!force && store.get('tipsSeen', false)) return;
+  store.set('tipsSeen', true);
+  $('tips').hidden = false; requestAnimationFrame(() => $('tips').classList.add('show'));
+  clearTimeout(tipsTimer); tipsTimer = setTimeout(hideTips, 9000);
+}
+function hideTips(){ if($('tips').hidden) return; $('tips').classList.remove('show'); setTimeout(() => { $('tips').hidden = true; }, 600); }
+$('tips').addEventListener('click', hideTips);
+
+/* ---------- name chips over each cube when several are in view ---------- */
+const chipPos = new THREE.Vector3();
+function placeChips(){
+  const vis = [...trackers.values()].filter(t => t.visible);
+  const r = stage.getBoundingClientRect();
+  for(const t of trackers.values()){
+    if(vis.length < 2 || !t.visible){ t.chip.hidden = true; continue; }
+    chipPos.set(0, -0.62, 0).applyMatrix4(t.anchor.matrix).project(camera3);
+    let x = (chipPos.x + 1) / 2 * r.width; if(mirrored) x = r.width - x;
+    const y = (1 - chipPos.y) / 2 * r.height;
+    t.chip.hidden = false; t.chip.style.transform = `translate(${r.left + x}px, ${r.top + y}px) translate(-50%, 0)`;
   }
 }
 
@@ -431,17 +657,20 @@ function trackFrame(){
 const clock = new THREE.Clock();
 function loop(){
   const dt = clock.getDelta();
-  if(running){ trackFrame(); if(anchor.visible) easeShown(dt); }
-  if(showcase && anchor.visible) showcase.update(dt);
+  if(running) trackFrame();
+  for(const t of trackers.values()) if(t.visible){ t.ease(dt); t.sc?.update(dt); }
   renderer.render(scene, camera3);
+  placeChips();
   if(recorder || shotPending) compose();     // straight after rendering, while the 3D picture is still in the buffer
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
 /* ---------- photo and video ---------- */
-// A capture is what's on screen: the camera picture cropped like the display, the 3D overlay, and the molecule's name.
+// A capture is what's on screen: the camera picture cropped like the display, the 3D overlay, the name, and a follow line.
 const cap = document.createElement('canvas'), cctx = cap.getContext('2d');
 let shotPending = false, recorder = null, recChunks = [], recStart = 0, recTimer = null, result = null;
+const UI_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 function sizeCapture(){
   const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, W = innerWidth, H = innerHeight;
   const s = Math.max(W / vw, H / vh);
@@ -452,29 +681,36 @@ function sizeCapture(){
 function compose(){
   const vw = video.videoWidth, vh = video.videoHeight; if(!vw) return;
   const cw = cap.width, ch = cap.height, sx = (vw - cw) / 2, sy = (vh - ch) / 2, gl = renderer.domElement;
-  const kx = gl.width / vw, ky = gl.height / vh;
+  const kx = gl.width / vw, ky = gl.height / vh, u = ch / 100;
   cctx.save();
   if(mirrored){ cctx.translate(cw, 0); cctx.scale(-1, 1); }
   cctx.drawImage(video, sx, sy, cw, ch, 0, 0, cw, ch);
   cctx.drawImage(gl, sx * kx, sy * ky, cw * kx, ch * ky, 0, 0, cw, ch);
   cctx.restore();
+  // follow line, top left
+  if(brand.social){
+    cctx.save(); cctx.shadowColor = 'rgba(0,0,0,.55)'; cctx.shadowBlur = 1.2 * u;
+    cctx.textAlign = 'left'; cctx.fillStyle = 'rgba(255,255,255,.92)';
+    cctx.font = `600 ${Math.min(2.4 * u, cw / 26)}px ${UI_FONT}`;
+    cctx.fillText(`Follow for more ${brand.social}`, 2.6 * u, 4.6 * u);
+    cctx.restore();
+  }
   // caption: the name and note, as on screen
   const name = $('top').hidden ? '' : $('molName').textContent, info = $('top').hidden ? '' : $('molInfo').textContent;
   if(name){
-    const u = ch / 100;
     const g = cctx.createLinearGradient(0, ch - 22 * u, 0, ch); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.65)');
     cctx.fillStyle = g; cctx.fillRect(0, ch - 22 * u, cw, 22 * u);
     cctx.textAlign = 'center'; cctx.fillStyle = '#eef3ef';
-    cctx.font = `750 ${Math.min(5.2 * u, cw / 12)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    cctx.font = `750 ${Math.min(5.2 * u, cw / 12)}px ${UI_FONT}`;
     cctx.fillText(name, cw / 2, ch - (info ? 7.5 : 4.5) * u);
-    if(info){ cctx.fillStyle = '#b7c6bd'; cctx.font = `500 ${Math.min(2.6 * u, cw / 22)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; cctx.fillText(info, cw / 2, ch - 3.4 * u); }
+    if(info){ cctx.fillStyle = '#b7c6bd'; cctx.font = `500 ${Math.min(2.6 * u, cw / 22)}px ${UI_FONT}`; cctx.fillText(info, cw / 2, ch - 3.4 * u); }
   }
   if(shotPending){
     shotPending = false;
     cap.toBlob(b => b && showResult(b, 'photo'), 'image/jpeg', 0.92);
   }
 }
-const fileBase = () => 'chemcube' + (currentCube && catalogue[currentCube] ? '-' + catalogue[currentCube].name.toLowerCase().replace(/α/g, 'alpha').replace(/β/g, 'beta').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : '');
+const fileBase = () => { const m = primary && catalogue[primary.cube]; return 'chemcube' + (m ? '-' + m.name.toLowerCase().replace(/α/g, 'alpha').replace(/β/g, 'beta').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : ''); };
 $('shotBtn').addEventListener('click', () => {
   if(!running || recorder) return;
   sizeCapture(); shotPending = true;
@@ -517,7 +753,7 @@ function showResult(blob, kind){
 $('shareBtn').addEventListener('click', async () => {
   if(!result) return;
   if(navigator.canShare && navigator.canShare({files:[result]})){
-    try{ await navigator.share({files:[result], title:'ChemCube AR'}); return; }
+    try{ await navigator.share({files:[result], title:'ChemCube AR', text: brand.social ? `Made with ChemCube AR ${brand.social}` : 'Made with ChemCube AR'}); return; }
     catch(e){ if(e.name === 'AbortError') return; }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(result); a.download = result.name;
@@ -526,7 +762,16 @@ $('shareBtn').addEventListener('click', async () => {
 });
 $('shareClose').addEventListener('click', () => { $('shareSheet').hidden = true; const m = $('preview').firstChild; if(m?.src) URL.revokeObjectURL(m.src); $('preview').innerHTML = ''; result = null; });
 
-window.__chemcube = { get cube(){ return currentCube; }, get tracking(){ return anchor.visible; }, get pose(){ return {pos:shown.pos.toArray(), quat:shown.quat.toArray(), raw:prevPose}; }, get mirrored(){ return mirrored; }, get result(){ return result; }, settings };
+/* ---------- works offline after the first visit ---------- */
+if('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+window.__chemcube = {
+  get cube(){ return primary?.cube ?? null; }, get tracking(){ return [...trackers.values()].some(t => t.visible); },
+  get visibleCubes(){ return [...trackers.values()].filter(t => t.visible).map(t => t.cube).sort((a, b) => a - b); },
+  get pose(){ const t = primary; return t ? {pos:t.shown.pos.toArray(), quat:t.shown.quat.toArray(), raw:t.prevPose} : null; },
+  get mirrored(){ return mirrored; }, get result(){ return result; }, get calibrating(){ return !!calib; }, get detail(){ return detail; },
+  startCalibration, showInfo, settings,
+};
 </script>
 </body>
 </html>

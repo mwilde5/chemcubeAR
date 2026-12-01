@@ -6,22 +6,135 @@
     "claims": [
       { "text": "Ranked 1st for Teaching Quality", "source": "The Times Good University Guide 2027" },
       { "text": "Ranked 1st for Teaching", "source": "National Student Survey 2026" }
-    ]
+    ],
+    "social": "@plymchem"
   },
   "molecules": [
-    { "cube": 1, "name": "Aspirin", "info": "Pain relief and anti-inflammatory", "file": "models/aspirin.glb" },
-    { "cube": 2, "name": "(S)-Ibuprofen", "info": "The active enantiomer", "file": "models/s-ibuprofen.glb" },
-    { "cube": 3, "name": "(R)-Ibuprofen", "info": "Converted to the S form in the body", "file": "models/r-ibuprofen.glb" },
-    { "cube": 4, "name": "(R)-Carvone", "info": "Smells of spearmint", "file": "models/r-carvone.glb" },
-    { "cube": 5, "name": "(S)-Carvone", "info": "Smells of caraway", "file": "models/s-carvone.glb" },
-    { "cube": 6, "name": "Limonene", "info": "Citrus peel", "file": "models/limonene.glb" },
-    { "cube": 7, "name": "α-Pinene", "info": "Pine resin", "file": "models/apinene.glb" },
-    { "cube": 8, "name": "β-Pinene", "info": "Pine resin", "file": "models/bpinene.glb" },
-    { "cube": 9, "name": "3-Carene", "info": "Pine and turpentine", "file": "models/3carene.glb" },
-    { "cube": 10, "name": "Camphor", "info": "Camphor laurel wood", "file": "models/camphor.glb" },
-    { "cube": 11, "name": "Linalool", "info": "Lavender", "file": "models/linalool.glb" },
-    { "cube": 12, "name": "β-Caryophyllene", "info": "Black pepper and cloves", "file": "models/caryophyllene.glb" },
-    { "cube": 13, "name": "β-Damascenone", "info": "Rose", "file": "models/betadamascenone.glb" },
-    { "cube": 14, "name": "Isoamyl acetate", "info": "Banana and pear drops", "file": "models/isoamylacetate.glb" }
+    {
+      "cube": 1,
+      "name": "Aspirin",
+      "info": "Pain relief and anti-inflammatory",
+      "file": "models/aspirin.glb",
+      "formula": "C9H8O4",
+      "mass": 180.16,
+      "description": "A painkiller that also lowers fever and reduces inflammation. It is made from salicylic acid, which is closely related to a compound in willow bark."
+    },
+    {
+      "cube": 2,
+      "name": "(S)-Ibuprofen",
+      "info": "The active enantiomer",
+      "file": "models/s-ibuprofen.glb",
+      "formula": "C13H18O2",
+      "mass": 206.28,
+      "description": "The form of ibuprofen that relieves pain and inflammation. Ibuprofen tablets contain a 50:50 mix of the S and R forms."
+    },
+    {
+      "cube": 3,
+      "name": "(R)-Ibuprofen",
+      "info": "Converted to the S form in the body",
+      "file": "models/r-ibuprofen.glb",
+      "formula": "C13H18O2",
+      "mass": 206.28,
+      "description": "The mirror image of (S)-ibuprofen. It does little on its own, but the body slowly converts much of it into the active S form."
+    },
+    {
+      "cube": 4,
+      "name": "(R)-Carvone",
+      "info": "Smells of spearmint",
+      "file": "models/r-carvone.glb",
+      "formula": "C10H14O",
+      "mass": 150.22,
+      "description": "Gives spearmint its smell. Its mirror image, (S)-carvone, smells of caraway, so our noses can tell mirror-image molecules apart."
+    },
+    {
+      "cube": 5,
+      "name": "(S)-Carvone",
+      "info": "Smells of caraway",
+      "file": "models/s-carvone.glb",
+      "formula": "C10H14O",
+      "mass": 150.22,
+      "description": "Gives caraway and dill seeds their smell. It is the mirror image of (R)-carvone, which smells of spearmint."
+    },
+    {
+      "cube": 6,
+      "name": "Limonene",
+      "info": "Citrus peel",
+      "file": "models/limonene.glb",
+      "formula": "C10H16",
+      "mass": 136.24,
+      "description": "Found in the peel of citrus fruits and responsible for much of their smell. It is used in cleaning products and fragrances."
+    },
+    {
+      "cube": 7,
+      "name": "α-Pinene",
+      "info": "Pine resin",
+      "file": "models/apinene.glb",
+      "formula": "C10H16",
+      "mass": 136.24,
+      "description": "The main scent of pine trees and a major part of turpentine. Pine forests release it into the air."
+    },
+    {
+      "cube": 8,
+      "name": "β-Pinene",
+      "info": "Pine resin",
+      "file": "models/bpinene.glb",
+      "formula": "C10H16",
+      "mass": 136.24,
+      "description": "A close relative of α-pinene found in pine resin, hops and herbs. The two differ only in where the C=C double bond sits."
+    },
+    {
+      "cube": 9,
+      "name": "3-Carene",
+      "info": "Pine and turpentine",
+      "file": "models/3carene.glb",
+      "formula": "C10H16",
+      "mass": 136.24,
+      "description": "A pine-scented compound found in turpentine and in the oils of some conifers and black pepper."
+    },
+    {
+      "cube": 10,
+      "name": "Camphor",
+      "info": "Camphor laurel wood",
+      "file": "models/camphor.glb",
+      "formula": "C10H16O",
+      "mass": 152.24,
+      "description": "A waxy solid with a strong smell, originally from the camphor laurel tree. It is used in vapour rubs and as a moth repellent."
+    },
+    {
+      "cube": 11,
+      "name": "Linalool",
+      "info": "Lavender",
+      "file": "models/linalool.glb",
+      "formula": "C10H18O",
+      "mass": 154.25,
+      "description": "A floral-smelling alcohol found in lavender, coriander and many other plants, and widely used in perfumes."
+    },
+    {
+      "cube": 12,
+      "name": "β-Caryophyllene",
+      "info": "Black pepper and cloves",
+      "file": "models/caryophyllene.glb",
+      "formula": "C15H24",
+      "mass": 204.36,
+      "description": "Helps give black pepper and cloves their spicy aroma. Its ring system includes an unusual four-membered ring."
+    },
+    {
+      "cube": 13,
+      "name": "β-Damascenone",
+      "info": "Rose",
+      "file": "models/betadamascenone.glb",
+      "formula": "C13H18O",
+      "mass": 190.29,
+      "description": "A key part of the scent of roses. Our noses can detect it at extremely low concentrations."
+    },
+    {
+      "cube": 14,
+      "name": "Isoamyl acetate",
+      "info": "Banana and pear drops",
+      "file": "models/isoamylacetate.glb",
+      "formula": "C7H14O2",
+      "mass": 130.19,
+      "description": "An ester that smells of bananas and pear drops. It is made by reacting 3-methylbutan-1-ol with ethanoic acid."
+    }
   ]
 }

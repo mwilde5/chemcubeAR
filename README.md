@@ -8,12 +8,15 @@ Hold a printed paper cube up to a phone camera. On screen it becomes a white Uni
 ## Using it
 
 1. Open the viewer on a phone, or scan the QR code on the bottom of any cube. The page asks for camera access the first time.
-2. Point the camera at a cube. The page reads which cube it is from the tags, shows the molecule and its name, and switches when you swap cubes.
-3. Use the button at the bottom left to switch between the front and back cameras. Settings also lists every camera, which helps on laptops. The front camera and laptop webcams show a mirror image, like a selfie, but molecules keep their true handedness.
-4. Tap the big round button to take a photo, or the red button to record a video of up to a minute. Both include the molecule's name. **Save or share** opens your phone's share sheet, or downloads the file on a computer.
-5. If the molecule slides about when you tilt the cube, open the settings (cog, bottom right) and adjust the camera field of view until it sits still. The setting is remembered on that phone.
+2. Point the camera at a cube. The page reads which cube it is from the tags and shows its molecule rising out of a virtual box, with the name underneath. Up to **four cubes** can be in view at once, each with its own molecule and a name chip.
+3. **Tap Calibrate** (top right) once on each phone. Hold a cube so two or three faces show and turn it slowly for a few seconds. The app works out that phone's camera field of view from the cube's shape and remembers it. This makes tracking steadier, especially at angles.
+4. **Swipe** to turn a molecule, **pinch** to resize it, and **tap** it for a short description, its molecular formula and molar mass.
+5. Use the button at the bottom left to switch between the front and back cameras. The front camera and laptop webcams show a mirror image, like a selfie, but molecules keep their true handedness.
+6. Tap the big round button for a photo, or the red button to record up to a minute of video. Captures include the molecule's name and "Follow for more @plymchem". **Save or share** opens the phone's share sheet.
 
-Chiral molecules always show the correct enantiomer. When the picture is mirrored for the front camera, the molecule is mirrored back so the two cancel out.
+Tips fade in the first time the app is used on a phone (settings → *Show tips again*). Hold the cube by its edges, use matte card rather than glossy paper, and give it good, even light.
+
+After the first visit, the viewer also works offline or on patchy Wi-Fi, for any molecules already viewed on that phone.
 
 ## Branding
 
@@ -37,9 +40,10 @@ Tick **Textured** to set the black 0.2–1 mm into the cube, below the white sur
 ## Adding a molecule
 
 1. Put a single-file `.glb` model in `models/`. Files that use separate texture or `.bin` files won't load. Any size or orientation is fine, because the viewer centres the model and scales it to fit the cube.
-2. Add a line to `molecules.json` with the next free cube number:
+2. Add an entry to `molecules.json` with the next free cube number. `info` is the short line under the name, and `formula`, `mass` (g mol⁻¹) and `description` appear when the molecule is tapped:
    ```json
-   { "cube": 16, "name": "Caffeine", "info": "Coffee and tea", "file": "models/caffeine.glb" }
+   { "cube": 15, "name": "Caffeine", "info": "Coffee and tea", "file": "models/caffeine.glb",
+     "formula": "C8H10N4O2", "mass": 194.19, "description": "The stimulant in coffee, tea and cola." }
    ```
 3. Print that cube from `print.html`.
 
@@ -63,7 +67,7 @@ Each cube carries six AprilTags from the tag36h11 family, one per face. All five
 | `lib/showcase.js` | The virtual branded box, the light beam and the molecule's rise and spin |
 | `assets/uop-logo.png` | University logo used on the printed and virtual box |
 
-Everything runs in the browser, and the camera picture never leaves the phone. The libraries (three.js, js-aruco2, jsPDF, qrcode-generator) load from the jsDelivr CDN, so the page needs an internet connection.
+Everything runs in the browser, and the camera picture never leaves the phone. The libraries are copied into `vendor/` (see its README for versions and licences), so nothing loads from outside the site. This matters on school networks that block code CDNs. `sw.js` keeps a copy on the phone for offline use.
 
 ## Credits
 

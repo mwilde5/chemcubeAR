@@ -61,14 +61,14 @@ button.link{background:none;color:var(--accent);padding:0;font-weight:600;font-s
   <div class="row"><button id="go">Download PDF</button><span id="msg" class="small"></span></div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/dictionaries/apriltag_36h11.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="vendor/js-aruco2/cv.js"></script>
+<script src="vendor/js-aruco2/aruco.js"></script>
+<script src="vendor/js-aruco2/dictionaries/apriltag_36h11.js"></script>
+<script src="vendor/jspdf/jspdf.umd.min.js"></script>
+<script src="vendor/qrcode-generator/qrcode.js"></script>
 
 <script type="module">
-import { FACES, BOTTOM, tagFor } from './lib/cube.js?v=11';
+import { FACES, BOTTOM, tagFor } from './lib/cube.js?v=13';
 const $ = id => document.getElementById(id);
 const msg = (t, err) => { $('msg').textContent = t; $('msg').className = 'small' + (err ? ' err' : ''); };
 
