@@ -51,8 +51,8 @@ button.link{background:none;color:var(--accent);padding:0;font-weight:600;font-s
       <label>Cube edge <input type="number" id="edge" min="30" max="61" step="1" value="60"> mm <small id="edgeMax" class="small"></small></label>
     </div>
     <div class="row">
-      <label><input type="radio" name="bottom" value="qr" checked> Bottom face: QR code that opens the viewer</label>
-      <label><input type="radio" name="bottom" value="tag"> Bottom face: tag</label>
+      <label><input type="radio" name="bottom" value="qr" checked> Bottom face: QR code that opens the viewer, with the logo</label>
+      <label><input type="radio" name="bottom" value="tag"> Bottom face: tag (no logo)</label>
     </div>
     <div class="row"><label style="flex:1">Viewer link <input type="text" id="link"></label></div>
     <p class="small">The QR code opens this link with the cube number added, so the right molecule is ready as soon as the camera starts.</p>
@@ -68,7 +68,7 @@ button.link{background:none;color:var(--accent);padding:0;font-weight:600;font-s
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 
 <script type="module">
-import { FACES, tagFor } from './lib/cube.js?v=4';
+import { FACES, BOTTOM, tagFor } from './lib/cube.js?v=11';
 const $ = id => document.getElementById(id);
 const msg = (t, err) => { $('msg').textContent = t; $('msg').className = 'small' + (err ? ' err' : ''); };
 
@@ -152,30 +152,30 @@ function drawCube(doc, P, S, m, bottomQR){
     const lp = Math.max(4.5, S * 0.08);
     if(f.id === 5 && bottomQR){
       const qr = qrcode(0, 'M'); qr.addData(viewerURL(m.cube)); qr.make();
-      const n = qr.getModuleCount(), Q = S * 0.74, mod = Q / n, ox = fx + (S - Q) / 2, oy = fy + (S - Q) / 2 - S * 0.02, e = 0.02;
+      // QR near the top of the face, logo and subject name underneath (layout shared with lib/cube.js BOTTOM)
+      const n = qr.getModuleCount(), Q = S * BOTTOM.qr, mod = Q / n, ox = fx + (S - Q) / 2, oy = fy + S * (0.5 - BOTTOM.qrV) - Q / 2, e = 0.02;
       doc.setFillColor(0, 0, 0);
       for(let r = 0; r < n; r++){ let c = 0; while(c < n){ if(qr.isDark(r, c)){ let c2 = c; while(c2 < n && qr.isDark(r, c2)) c2++;
         doc.rect(ox + c*mod - e, oy + r*mod - e, (c2 - c)*mod + 2*e, mod + 2*e, 'F'); c = c2; } else c++; } }
+      const top = fy + S * (0.5 - BOTTOM.logoTop);
+      let lh = 0;
+      if(logo){ const w = S * 0.5; lh = w * logo.height / logo.width; doc.addImage(logo, 'PNG', fx + (S - w) / 2, top, w, lh, 'uop-logo', 'FAST'); }
+      if(brand.subject){
+        doc.setFont('times', 'bold'); doc.setTextColor(20); doc.setFontSize(S * 0.3);
+        doc.text(brand.subject, fx + S/2, Math.min(top + lh + S * 0.1, fy + S * (0.5 - BOTTOM.logoBottom)), {align:'center'});
+        doc.setFont('helvetica', 'normal');
+      }
       text(doc, `Scan to open · ${m.name}`, fx + S/2, fy + S - 1.4, lp, 165, {align:'center'});
       return;
     }
-    // tag: size and position on the face come from lib/cube.js (side faces: smaller, near the top)
+    // tag: size and position on the face come from lib/cube.js
     const T = S * f.tag.s, cell = T / 8;
     const ox = fx + S/2 + f.tag.ou*S - T/2, oy = fy + S/2 - f.tag.ov*S - T/2, code = codes[tagFor(m.cube, f.id)], e = 0.03;
     doc.setFillColor(0, 0, 0); doc.rect(ox, oy, T, T, 'F');
     doc.setFillColor(255, 255, 255);
     for(let y = 0; y < 6; y++){ let x = 0; while(x < 6){ if(code[y*6 + x] === '1'){ let x2 = x; while(x2 < 6 && code[y*6 + x2] === '1') x2++;
       doc.rect(ox + (x+1)*cell - e, oy + (y+1)*cell - e, (x2 - x)*cell + 2*e, cell + 2*e, 'F'); x = x2; } else x++; } }
-    if(f.tag.s < 0.7){
-      // branded face: University logo and subject name in the space under the tag
-      const top = oy + T + S * 0.045;
-      if(logo){ const w = S * 0.46, h = w * logo.height / logo.width; doc.addImage(logo, 'PNG', fx + (S - w) / 2, top, w, h, 'uop-logo', 'FAST'); }
-      doc.setFont('times', 'bold'); doc.setTextColor(20); doc.setFontSize(S * 0.27);
-      doc.text(brand.subject || 'Chemistry', fx + S/2, fy + S * 0.935, {align:'center'});
-      doc.setFont('helvetica', 'normal');
-    }else{
-      text(doc, `${m.name} · ${f.name.toLowerCase()}`, fx + 1.4, fy + S - 1.4, lp, 165);
-    }
+    text(doc, `${m.name} · ${f.name.toLowerCase()}`, fx + 1.4, fy + S - 1.4, lp, 165);
   });
 
   // edges: shared = fold, tab = fold + tab outline, otherwise cut

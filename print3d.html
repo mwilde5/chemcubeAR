@@ -69,7 +69,8 @@ button:disabled{opacity:.45;cursor:default}
 
       <section class="card">
         <h2>Logo</h2>
-        <label><input type="checkbox" id="logoOn" checked> Logo and text under the tag on the front and back</label>
+        <label><input type="checkbox" id="logoOn" checked> Logo and text on the bottom face, under the QR code</label>
+        <p class="small" id="logoNote" hidden>The logo goes on the bottom face, so it isn't available when the bottom face is a tag.</p>
         <div id="logoOpts" style="display:grid;gap:12px">
           <label class="stack">Logo image (PNG with a transparent or white background) <input type="file" id="logoFile" accept="image/png,image/jpeg,image/svg+xml"></label>
           <label class="stack">Text under the logo <input type="text" id="logoText"></label>
@@ -81,7 +82,7 @@ button:disabled{opacity:.45;cursor:default}
               <option value="4">Black + 3 logo colours (full colour)</option>
             </select>
           </label>
-          <label class="stack">Logo width <b id="sizeVal"></b><input type="range" id="size" min="40" max="85" step="1" value="72"></label>
+          <label class="stack">Logo width <b id="sizeVal"></b><input type="range" id="size" min="40" max="84" step="1" value="60"></label>
           <p class="small">Fine detail in a logo, like small lettering or the crest's stars, needs a big cube. Below about 0.4 mm it won't print with a standard 0.4 mm nozzle.</p>
         </div>
       </section>
@@ -119,8 +120,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import Module from 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js';
-import { FACES } from './lib/cube.js?v=7';
-import { buildCube, toSTL, to3MF } from './lib/cube3d.js?v=10';
+import { FACES, BOTTOM } from './lib/cube.js?v=11';
+import { buildCube, toSTL, to3MF } from './lib/cube3d.js?v=11';
 
 const $ = id => document.getElementById(id);
 const status = (t, err) => { $('status').textContent = t; $('status').className = 'status' + (err ? ' err' : ''); };
@@ -154,6 +155,7 @@ const opt = () => ({
 function syncLabels(){
   $('edgeVal').textContent = $('edge').value + ' mm'; $('depthVal').textContent = (+$('depth').value).toFixed(1) + ' mm'; $('sizeVal').textContent = $('size').value + '%'; $('reliefVal').textContent = (+$('relief').value).toFixed(1) + ' mm'; $('texOpts').hidden = !$('textured').checked;
   $('otherRow').hidden = $('cube').value !== 'other'; $('logoOpts').hidden = !$('logoOn').checked; $('linkRow').hidden = $('bottom').value !== 'qr';
+  $('logoOn').disabled = $('bottom').value === 'tag'; $('logoNote').hidden = $('bottom').value !== 'tag';
 }
 let timer = null;
 const later = () => { syncLabels(); clearTimeout(timer); timer = setTimeout(rebuild, 350); };
@@ -184,10 +186,10 @@ function palette(data, n){
   return pick;
 }
 function logoArt(o){
-  if(!o.logoOn || (!logoImg && !o.text)) return [];
-  const E = o.edge, f = FACES[0];
-  const tagBottom = (f.tag.ov - f.tag.s / 2) * E;
-  const top = tagBottom - 0.035 * E, bottom = -E / 2 + 0.04 * E, half = E / 2 - 0.05 * E;
+  if(!o.logoOn || o.bottom === 'tag' || (!logoImg && !o.text)) return [];
+  // the logo shares the bottom face with the QR code (layout from lib/cube.js); on a plain bottom it uses the same band
+  const E = o.edge;
+  const top = BOTTOM.logoTop * E, bottom = BOTTOM.logoBottom * E - 0.03 * E, half = E / 2 - 0.08 * E;
   const W = Math.round(2 * half * PPM), H = Math.round((top - bottom) * PPM);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
@@ -235,8 +237,8 @@ function logoArt(o){
       }
       open.clear(); for(const [k2, v] of next) open.set(k2, v);
     }
-    return { name: isBlack ? 'black' : 'logo ' + color, color, faces: { 0: rects, 2: rects } };
-  }).filter(l => l.faces[0].length);
+    return { name: isBlack ? 'black' : 'logo ' + color, color, faces: { 5: rects } };
+  }).filter(l => l.faces[5].length);
 }
 
 /* ---------- build + preview ---------- */
