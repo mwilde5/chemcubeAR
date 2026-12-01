@@ -87,7 +87,7 @@ The site is hosted on GitHub Pages. GitHub may keep standard server logs, includ
 
 ChemCube AR is built on [Tag Cube AR](https://github.com/blockie82/tag-cube-ar) by **Bruce Lockie** (blockie82), released under the MIT License. The cube tracking and pose solving, and the design of the printable net, are adapted from his work. Thank you, Bruce.
 
-The molecule models in `models/` were generated with [cheminfo.org](https://www.cheminfo.org) and then cleaned up in [Blender](https://www.blender.org) for ChemCube AR.
+The molecule models in `models/` were generated with [cheminfo.org](https://www.cheminfo.org).
 
 It also uses these open-source libraries, copied into `vendor/` with their licences:
 
