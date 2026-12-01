@@ -21,7 +21,7 @@ The `brand` section of `molecules.json` sets the subject name, the logo and the 
 
 ## Printing cubes
 
-Open `print.html`, tick the molecules you want and download the PDF (one page per cube). Print at 100% / "Actual size", ideally on 160–220 gsm card. Cut the solid lines, fold the dashed lines with the print outside, and glue the tabs inside. Use the 50 mm bar on each page to check the printer hasn't rescaled it.
+Open `print.html`, tick the molecules you want and download the PDF (one page per cube). Print at 100% / "Actual size", ideally on 160–220 gsm card. Cut the solid lines, fold the dashed lines with the print outside, and glue the tabs inside. Use the 50 mm bar on each page to check the printer hasn't rescaled it. Each page also has four numbered steps in the spare space around the net (make, scan, open, explore), an arrow to the QR code and a small drawing of the cube in use.
 
 By default the bottom face carries a QR code that opens the viewer with that cube's molecule ready, with the logo and subject name underneath. You can choose a sixth tag instead, which drops the logo.
 
