@@ -130,6 +130,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     </label>
     <p class="small">If the molecule slides about when you tilt the cube, move this slider until it sits still. Most phones need 60–70°.</p>
     <label class="check" for="far"><input type="checkbox" id="far"> Small or distant cubes (slower)</label>
+    <label class="field" for="molSize">Molecule size <b id="molSizeVal"></b>
+      <input type="range" id="molSize" min="80" max="220" step="10">
+    </label>
     <label class="check" for="spin"><input type="checkbox" id="spin"> Turn the molecule slowly</label>
     <label class="check" for="outline"><input type="checkbox" id="outline"> Outline the tags the camera sees</label>
     <p class="small"><a href="print.html">Print cubes</a> · Tracking adapted from <a href="https://github.com/blockie82/tag-cube-ar">Tag Cube AR</a></p>
@@ -155,7 +158,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { solveCubePose, refineCorners, cubeOfTag, faceOfTag, MAX_CUBES } from './lib/cube.js?v=11';
-import { createShowcase } from './lib/showcase.js?v=11';
+import { createShowcase } from './lib/showcase.js?v=12';
 
 const SMOOTH = 0.5;       // 0 = raw tracking, 0.95 = very smooth
 const $ = id => document.getElementById(id);
@@ -166,7 +169,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('chemcube.'+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('chemcube.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const settings = { fov: store.get('fov', 64), far: store.get('far', false), outline: store.get('outline', false), spin: store.get('spin', true), camera: store.get('camera', null), facing: store.get('facing', 'environment') };
+const settings = { fov: store.get('fov', 64), far: store.get('far', false), outline: store.get('outline', false), spin: store.get('spin', true), molSize: store.get('molSize', 150), camera: store.get('camera', null), facing: store.get('facing', 'environment') };
 
 /* ---------- molecule list ---------- */
 const catalogue = {}; let brand = {};
@@ -201,7 +204,7 @@ const camera3 = new THREE.PerspectiveCamera(50, 16/9, 0.01, 1000);   // stays at
 const anchor = new THREE.Group(); anchor.matrixAutoUpdate = false; anchor.visible = false; scene.add(anchor);
 // the virtual display box (branded box, glowing top, beam, molecule) — built once the brand details are loaded
 let showcase = null;
-const showReady = catReady.then(() => createShowcase(renderer, brand)).then(sc => { showcase = sc; sc.spinOn = settings.spin; anchor.add(sc.group); updateMirror(); return sc; });
+const showReady = catReady.then(() => createShowcase(renderer, brand)).then(sc => { showcase = sc; sc.spinOn = settings.spin; sc.size = settings.molSize / 100; anchor.add(sc.group); updateMirror(); return sc; });
 
 /* Front and laptop cameras are shown mirrored, like a selfie, so the cube moves the way you expect.
    Mirroring the picture would also mirror the molecule (turning R into S), so the virtual box and molecule
@@ -328,7 +331,7 @@ addEventListener('resize', layout);
 startCamera();   // try straight away; the browser asks for permission the first time
 
 /* ---------- settings panel ---------- */
-const syncSettings = () => { $('fov').value = settings.fov; $('fovVal').textContent = settings.fov + '°'; $('far').checked = settings.far; $('outline').checked = settings.outline; $('spin').checked = settings.spin; };
+const syncSettings = () => { $('fov').value = settings.fov; $('fovVal').textContent = settings.fov + '°'; $('far').checked = settings.far; $('outline').checked = settings.outline; $('spin').checked = settings.spin; $('molSize').value = settings.molSize; $('molSizeVal').textContent = settings.molSize + '%'; };
 syncSettings();
 $('setBtn').addEventListener('click', () => { $('setSheet').hidden = false; listCameras(); });
 $('flipBtn').addEventListener('click', () => {
@@ -343,6 +346,7 @@ $('setClose').addEventListener('click', () => { $('setSheet').hidden = true; });
 $('fov').addEventListener('input', e => { settings.fov = +e.target.value; store.set('fov', settings.fov); syncSettings(); updateIntrinsics(); });
 $('far').addEventListener('change', e => { settings.far = e.target.checked; store.set('far', settings.far); updateIntrinsics(); });
 $('outline').addEventListener('change', e => { settings.outline = e.target.checked; store.set('outline', settings.outline); });
+$('molSize').addEventListener('input', e => { settings.molSize = +e.target.value; store.set('molSize', settings.molSize); syncSettings(); if(showcase) showcase.size = settings.molSize / 100; });
 $('spin').addEventListener('change', e => { settings.spin = e.target.checked; store.set('spin', settings.spin); if(showcase) showcase.spinOn = settings.spin; });
 
 /* ---------- smoothing (One Euro filter + per-frame easing, from Tag Cube AR) ---------- */
