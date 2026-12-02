@@ -712,10 +712,31 @@ function compose(){
   }
 }
 const fileBase = () => { const m = primary && catalogue[primary.cube]; return 'chemcube' + (m ? '-' + m.name.toLowerCase().replace(/α/g, 'alpha').replace(/β/g, 'beta').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : ''); };
+// Websites can't put pictures in the photo library by themselves. On Android (and computers) a capture is
+// downloaded straight away, and the phone's gallery picks it up. On iPhone and iPad the only way into Photos is
+// the share menu's "Save Image", so the shutter opens that menu at once: the picture is made right here, inside
+// the tap, because iOS only opens the share menu during a tap.
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+function jpegFile(canvas, name){
+  const b = atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]), a = new Uint8Array(b.length);
+  for(let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+  return new File([a], name, {type:'image/jpeg'});
+}
 $('shotBtn').addEventListener('click', () => {
   if(!running || recorder) return;
-  sizeCapture(); shotPending = true;
+  sizeCapture();
   $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 60);
+  if(isIOS && navigator.canShare){
+    renderer.render(scene, camera3); compose();            // the 3D picture is only in the buffer straight after rendering
+    const file = jpegFile(cap, `${fileBase()}-${stamp()}.jpg`);
+    if(navigator.canShare({files:[file]})){
+      showResult(file, 'photo');
+      saveToPhotos();
+      return;
+    }
+  }
+  shotPending = true;
 });
 function recType(){
   if(!window.MediaRecorder) return null;
@@ -742,24 +763,43 @@ $('recBtn').addEventListener('click', () => {
   tick(); recTimer = setInterval(tick, 250);
 });
 function alertMsg(t){ $('preview').innerHTML = ''; $('shareMsg').textContent = t; $('shareBtn').hidden = true; $('shareSheet').hidden = false; }
+let resultKind = 'photo';
 function showResult(blob, kind){
   const ext = kind === 'photo' ? 'jpg' : (blob.type.includes('mp4') ? 'mp4' : 'webm');
-  result = new File([blob], `${fileBase()}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${ext}`, {type:blob.type});
+  result = blob instanceof File ? blob : new File([blob], `${fileBase()}-${stamp()}.${ext}`, {type:blob.type});
+  resultKind = kind;
   const url = URL.createObjectURL(blob);
   $('preview').innerHTML = kind === 'photo' ? '<img alt="Photo">' : '<video controls playsinline loop muted autoplay></video>';
   $('preview').firstChild.src = url;
-  $('shareMsg').textContent = ''; $('shareBtn').hidden = false; $('shareSheet').hidden = false;
+  $('shareBtn').hidden = false; $('shareSheet').hidden = false;
+  if(isIOS){
+    $('shareBtn').textContent = 'Save to Photos or share';
+    $('shareMsg').textContent = `In the menu, tap ${kind === 'photo' ? 'Save Image' : 'Save Video'} to put it in Photos.`;
+  }else{
+    download(result);
+    $('shareBtn').textContent = 'Share';
+    $('shareMsg').textContent = 'Saved to your phone, in Downloads.';
+  }
+}
+function download(file){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+}
+// iPhone/iPad: the share menu with only the file in it, so "Save Image" / "Save Video" is offered
+async function saveToPhotos(){
+  try{ await navigator.share({files:[result]}); $('shareMsg').textContent = 'Done. Share it and tag ' + (brand.social || 'us') + '!'; }
+  catch(e){ if(e.name !== 'AbortError'){ download(result); $('shareMsg').textContent = 'Saved to Files. Open it there to add it to Photos.'; } }
 }
 // Sharing needs a fresh tap on phones, so it happens from this button rather than straight after capture.
 $('shareBtn').addEventListener('click', async () => {
   if(!result) return;
   if(navigator.canShare && navigator.canShare({files:[result]})){
+    if(isIOS) return saveToPhotos();
     try{ await navigator.share({files:[result], title:'ChemCube AR', text: brand.social ? `Made with ChemCube AR ${brand.social}` : 'Made with ChemCube AR'}); return; }
     catch(e){ if(e.name === 'AbortError') return; }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(result); a.download = result.name;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
-  $('shareMsg').textContent = 'Saved to your downloads.';
+  if(isIOS){ download(result); $('shareMsg').textContent = 'Saved to Files. Open it there to add it to Photos.'; }
+  else $('shareMsg').textContent = 'It\u2019s already saved to your Downloads.';
 });
 $('shareClose').addEventListener('click', () => { $('shareSheet').hidden = true; const m = $('preview').firstChild; if(m?.src) URL.revokeObjectURL(m.src); $('preview').innerHTML = ''; result = null; });
 
