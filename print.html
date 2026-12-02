@@ -54,6 +54,10 @@ button.link{background:none;color:var(--accent);padding:0;font-weight:600;font-s
       <label><input type="radio" name="bottom" value="qr" checked> Bottom face: QR code that opens the viewer, with the logo</label>
       <label><input type="radio" name="bottom" value="tag"> Bottom face: tag (no logo)</label>
     </div>
+    <div class="row">
+      <label><input type="checkbox" id="lanyard"> Lanyard tab: a fold-over tab with a hole on the edge of the base</label>
+    </div>
+    <p class="small" id="lanyardNote" hidden>The tab sits flat with the base, so the cube still stands up and the tags stay clear. It needs room on the page, so the largest cube is a little smaller.</p>
     <div class="row"><label style="flex:1">Viewer link <input type="text" id="link"></label></div>
     <p class="small">The QR code opens this link with the cube number added, so the right molecule is ready as soon as the camera starts.</p>
   </section>
@@ -105,9 +109,16 @@ $('none').onclick = () => document.querySelectorAll('#list input').forEach(i => 
 const PAPER = {a4:{w:297, h:210, label:'A4'}, letter:{w:279.4, h:215.9, label:'US Letter'}};   // landscape, mm
 const MARGIN = 7, HEADER = 16, TAB = 0.16;
 const paper = () => document.querySelector('input[name=paper]:checked').value;
-const maxEdge = p => { const P = PAPER[p]; return Math.floor(Math.min((P.w - 2*MARGIN) / (4 + TAB), (P.h - 2*MARGIN - HEADER - 2) / 3)); };
-function syncEdge(){ const mx = maxEdge(paper()); $('edge').max = mx; $('edgeMax').textContent = `(max ${mx})`; if(+$('edge').value > mx) $('edge').value = mx; }
-document.querySelectorAll('input[name=paper]').forEach(r => r.addEventListener('change', syncEdge)); syncEdge();
+// lanyard tab (mm, fixed whatever the cube size): sticks out from the base by L, folds back on itself and is glued double
+const LAN = { L: 13, w: 22, wf: 16, hole: 2.6, holeIn: 6 };
+const lanyardOn = () => $('lanyard').checked;
+const maxEdge = (p, lan = lanyardOn()) => { const P = PAPER[p]; return Math.floor(Math.min((P.w - 2*MARGIN) / (4 + TAB), (P.h - 2*MARGIN - HEADER - 2 - (lan ? 2 * LAN.L : 0)) / 3)); };
+let wantedEdge = +$('edge').value || 60;
+$('edge').addEventListener('input', () => { wantedEdge = +$('edge').value || wantedEdge; });
+function syncEdge(){ const mx = maxEdge(paper()); $('edge').max = mx; $('edgeMax').textContent = `(max ${mx})`; $('edge').value = Math.min(wantedEdge, mx); }
+document.querySelectorAll('input[name=paper]').forEach(r => r.addEventListener('change', syncEdge));
+$('lanyard').addEventListener('change', () => { $('lanyardNote').hidden = !lanyardOn(); syncEdge(); });
+syncEdge();
 
 function viewerURL(cube){
   const u = new URL($('link').value.trim() || './', location.href);
@@ -195,12 +206,13 @@ function step(doc, n, title, body, x, y, w, pt){
   return yy + pt * 0.2;
 }
 
-function drawSteps(doc, P, S, m, bottomQR, x0, y0, d){
+function drawSteps(doc, P, S, m, bottomQR, x0, y0, d, lanyard){
   const gap = 4, pt = Math.max(9, Math.min(13, S * 0.21));
   // the empty corners around the net: left of the top and bottom faces, and to the right of them
   const L = { x: MARGIN, w: x0 + S - d - gap - MARGIN };
   const Rr = { x: x0 + 2 * S + d + gap + 2, w: P.w - MARGIN - (x0 + 2 * S + d + gap + 2) };
-  step(doc, 1, 'Make your cube', 'Cut along the solid lines, fold the dashed lines with the print on the outside, and glue each tab inside the next face.', L.x, y0 + 3, L.w, pt);
+  step(doc, 1, 'Make your cube', 'Cut along the solid lines, fold the dashed lines with the print on the outside, and glue each tab inside the next face.' +
+    (lanyard ? ' Fold the lanyard tab in half, glue it together and cut out the hole.' : ''), L.x, y0 + 3, L.w, pt);
   const artH = S - d - gap - 4, artW = Math.min(Rr.w, artH * 2.5);
   doc.addImage(howtoArt(artW, artH), 'PNG', Rr.x + (Rr.w - artW) / 2, y0 + 2, artW, artH, 'howto-art', 'FAST');
   const by = y0 + 2 * S + 6;
@@ -219,8 +231,8 @@ function drawSteps(doc, P, S, m, bottomQR, x0, y0, d){
   step(doc, 4, 'Explore chemistry in 3D', 'Hold up your cube and watch the molecule rise out of it. Turn it to see every side, and take a photo or video to share. From Chemistry at the University of Plymouth.', Rr.x, y + 3, Rr.w, pt);
 }
 
-function drawCube(doc, P, S, m, bottomQR){
-  const d = S * TAB, W = 4*S + d, H = 3*S;
+function drawCube(doc, P, S, m, bottomQR, lanyard){
+  const d = S * TAB, W = 4*S + d, H = 3*S + (lanyard ? 2 * LAN.L : 0);
   const x0 = (P.w - W) / 2, y0 = MARGIN + HEADER + Math.max(0, ((P.h - 2*MARGIN - HEADER) - H) / 2);
   const faceXY = f => [x0 + f.col*S, y0 + f.row*S];
   const grid = {}; FACES.forEach(f => grid[f.col + ',' + f.row] = f);
@@ -281,6 +293,7 @@ function drawCube(doc, P, S, m, bottomQR){
     };
     for(const [side, E] of Object.entries(edges)){
       if(grid[E.nb[0] + ',' + E.nb[1]]){ fold(...E.p, ...E.q); continue; }
+      if(lanyard && f.id === 5 && side === 'bottom'){ lanyardTab(E.p, E.q); continue; }
       if(TABS[f.id + ':' + side]){
         fold(...E.p, ...E.q);
         const ex = (E.q[0] - E.p[0]) / S, ey = (E.q[1] - E.p[1]) / S, ins = d * 0.9;
@@ -293,13 +306,37 @@ function drawCube(doc, P, S, m, bottomQR){
     }
   });
   doc.setLineDashPattern([], 0);
-  drawSteps(doc, P, S, m, bottomQR, x0, y0, d);
+  drawSteps(doc, P, S, m, bottomQR, x0, y0, d, lanyard);
+
+  // lanyard tab on the base's free edge (the edge the back face sits on). The base paper carries straight on into it,
+  // so there's no fold at its root. Half 1 sticks out, half 2 folds back under it and is glued, and the hole goes through both.
+  function lanyardTab(p, q){
+    const { L, w, wf, hole, holeIn } = LAN, cx = (p[0] + q[0]) / 2, Y = p[1], rc = 2.2;
+    cut(p[0], Y, cx - w/2, Y); cut(cx + w/2, Y, q[0], Y);
+    // outline: root (open) → taper to the fold → mirror taper to a rounded free end
+    const pts = [[cx - w/2, Y], [cx - wf/2, Y + L], [cx - w/2, Y + 2*L - rc]];
+    for(let i = 1; i <= 6; i++){ const a = Math.PI - i * Math.PI / 12; pts.push([cx - w/2 + rc + rc * Math.cos(a), Y + 2*L - rc + rc * Math.sin(a)]); }
+    const right = pts.slice().reverse().map(([x, y]) => [2 * cx - x, y]);
+    const all = pts.concat(right);
+    for(let i = 0; i < all.length - 1; i++) cut(...all[i], ...all[i + 1]);
+    fold(cx - wf/2, Y + L, cx + wf/2, Y + L);
+    // the hole, mirrored either side of the fold so the two layers line up
+    doc.setLineDashPattern([], 0); doc.setDrawColor(30); doc.setLineWidth(0.3);
+    doc.circle(cx, Y + L - holeIn, hole, 'S'); doc.circle(cx, Y + L + holeIn, hole, 'S');
+    doc.setFillColor(225, 225, 230); doc.circle(cx, Y + L - holeIn, hole - 0.15, 'F'); doc.circle(cx, Y + L + holeIn, hole - 0.15, 'F');
+    // a short note beside it
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); doc.setTextColor(110, 110, 115);
+    const nx = cx + w/2 + 4, nw = Math.min(48, P.w - MARGIN - nx);
+    doc.text('Lanyard tab', nx, Y + 4);
+    doc.setFont('helvetica', 'normal');
+    doc.text(doc.splitTextToSize('Fold in half along the dashed line, glue the two halves together, then cut out the hole.', nw), nx, Y + 7, {lineHeightFactor:1.25});
+  }
 }
 
-function makePDF(cubes, p, S, bottomQR){
+function makePDF(cubes, p, S, bottomQR, lanyard = false){
   const P = PAPER[p];
   const doc = new jspdf.jsPDF({orientation:'landscape', unit:'mm', format:p === 'a4' ? 'a4' : 'letter', compress:true});
-  cubes.forEach((m, i) => { if(i) doc.addPage(); drawCube(doc, P, S, m, bottomQR); });
+  cubes.forEach((m, i) => { if(i) doc.addPage(); drawCube(doc, P, S, m, bottomQR, lanyard); });
   return doc;
 }
 
@@ -316,7 +353,8 @@ $('go').addEventListener('click', async () => {
     await Promise.race([logoReady, new Promise(r => setTimeout(r, 8000))]);
     if(!logo) return msg(`The logo (${brand.logo}) could not be loaded, so the PDF was not made. Reload the page and try again.`, true);
   }
-  makePDF(cubes, p, S, bottomQR).save(cubes.length === 1 ? `chemcube-${cubes[0].cube}.pdf` : `chemcubes-${p}-${S}mm.pdf`);
+  const lan = lanyardOn(), tag = lan ? '-lanyard' : '';
+  makePDF(cubes, p, S, bottomQR, lan).save(cubes.length === 1 ? `chemcube-${cubes[0].cube}${tag}.pdf` : `chemcubes-${p}-${S}mm${tag}.pdf`);
   msg(`${cubes.length} page${cubes.length > 1 ? 's' : ''} downloaded.`);
 });
 window.__print = { makePDF, get molecules(){ return molecules; } };

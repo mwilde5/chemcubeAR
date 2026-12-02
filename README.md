@@ -28,6 +28,8 @@ Open `print.html`, tick the molecules you want and download the PDF (one page pe
 
 By default the bottom face carries a QR code that opens the viewer with that cube's molecule ready, with the logo and subject name underneath. You can choose a sixth tag instead, which drops the logo.
 
+Tick **Lanyard tab** to add a tab with a hole on the free edge of the base, for hanging the cube from a lanyard or keyring. The tab lies flat with the base, so the cube still stands up and no tag is covered. Fold it in half along the dashed line, glue the halves together and cut out the hole, so it is two layers thick. It needs room at the bottom of the page, so the largest cube drops from 59 mm to 50 mm on A4 (52 mm on US Letter).
+
 ## 3D-printing cubes
 
 `print3d.html` makes a solid cube for a multi-material printer. The body is white, and the tags, QR code and an optional logo with text (on the bottom face, under the QR code) are inlaid flush with the surface, 0.6 mm deep by default. Choose a molecule, the edge length and the logo options, check the 3D preview, then download:
