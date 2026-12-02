@@ -54,9 +54,14 @@ button:disabled{opacity:.45;cursor:default}
         <label class="stack" id="otherRow" hidden>Cube number <input type="number" id="other" min="1" max="97" value="1"></label>
         <div class="two">
           <label class="stack">Edge <b id="edgeVal"></b><input type="range" id="edge" min="25" max="100" step="1" value="50"></label>
-          <label class="stack">Inlay depth <b id="depthVal"></b><input type="range" id="depth" min="1" max="2" step="0.2" value="1.2"></label>
+          <label class="stack">Black thickness <b id="depthVal"></b><input type="range" id="depth" min="1" max="2" step="0.2" value="1.2"></label>
         </div>
-        <p class="small">At least 1 mm deep, so the black on the sides is several nozzle lines thick. Thinner black on the side faces prints patchily or not at all, and the camera can't find a tag without its black outline.</p>
+        <p class="small">At least 1 mm, so the black on the side faces is several nozzle lines thick. Thinner black prints patchily or not at all there, and the camera can't find a tag without its black outline.</p>
+        <label><input type="checkbox" id="textured"> Textured: the black is set into the cube, below the white surface</label>
+        <div id="texOpts" style="display:grid;gap:10px" hidden>
+          <label class="stack">How far below the surface <b id="reliefVal"></b><input type="range" id="relief" min="0.2" max="1" step="0.1" value="0.6"></label>
+          <p class="small">The black keeps its full thickness underneath. Up to 1 mm: any deeper and the pocket walls hide the black when the cube is tilted, which stops it tracking. The base stays flat so it prints cleanly on the plate, and no supports are needed.</p>
+        </div>
         <label class="stack">Bottom face
           <select id="bottom"><option value="qr">QR code that opens the viewer</option><option value="tag">Tag</option><option value="plain">Plain</option></select>
         </label>
@@ -146,17 +151,17 @@ Promise.all([
 const opt = () => ({
   cube: $('cube').value === 'other' ? Math.max(1, Math.min(97, Math.round(+$('other').value || 1))) : +$('cube').value,
   edge: +$('edge').value, depth: +$('depth').value, bottom: $('bottom').value,
-  finish: 'flush',
+  finish: $('textured').checked ? 'recessed' : 'flush', relief: Math.min(1, +$('relief').value),
   logoOn: $('logoOn').checked, colours: +$('colours').value, size: +$('size').value / 100, text: $('logoText').value.trim(),
 });
 function syncLabels(){
-  $('edgeVal').textContent = $('edge').value + ' mm'; $('depthVal').textContent = (+$('depth').value).toFixed(1) + ' mm'; $('sizeVal').textContent = $('size').value + '%';
+  $('edgeVal').textContent = $('edge').value + ' mm'; $('depthVal').textContent = (+$('depth').value).toFixed(1) + ' mm'; $('reliefVal').textContent = (+$('relief').value).toFixed(1) + ' mm'; $('texOpts').hidden = !$('textured').checked; $('sizeVal').textContent = $('size').value + '%';
   $('otherRow').hidden = $('cube').value !== 'other'; $('logoOpts').hidden = !$('logoOn').checked; $('linkRow').hidden = $('bottom').value !== 'qr';
   $('logoOn').disabled = $('bottom').value === 'tag'; $('logoNote').hidden = $('bottom').value !== 'tag';
 }
 let timer = null;
 const later = () => { syncLabels(); clearTimeout(timer); timer = setTimeout(rebuild, 350); };
-['cube', 'other', 'edge', 'depth', 'bottom', 'link', 'logoOn', 'logoText', 'colours', 'size'].forEach(id => $(id).addEventListener('input', later));
+['cube', 'other', 'edge', 'depth', 'bottom', 'link', 'logoOn', 'logoText', 'colours', 'size', 'textured', 'relief'].forEach(id => $(id).addEventListener('input', later));
 $('logoFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if(!f) return;
   const url = URL.createObjectURL(f); logoImg = await loadImg(url);
