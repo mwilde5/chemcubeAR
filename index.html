@@ -386,8 +386,17 @@ async function listCameras(){
 }
 function showStartErr(msg){ $('startErr').textContent = msg; $('startErr').hidden = false; $('startSheet').hidden = false; }
 
+let starting = false, retries = 0, watchdog = 0, resumeOnShow = false;
+const camChannel = 'BroadcastChannel' in self ? new BroadcastChannel('chemcube-camera') : null;
+const tabId = Math.random().toString(36).slice(2);
 async function startCamera(){
+  if(starting) return;
+  starting = true;
+  try{ await openCamera(); }finally{ starting = false; }
+}
+async function openCamera(){
   $('startErr').hidden = true;
+  clearTimeout(watchdog);
   if(!detector) return showStartErr('The tag detector did not load. Reload the page to try again.');
   if(!navigator.mediaDevices?.getUserMedia) return showStartErr('This browser cannot open the camera here. The page must be opened from an https:// address.');
   await catReady;
@@ -420,15 +429,57 @@ async function startCamera(){
   }
   video.srcObject = stream;
   listCameras();
-  try{ await video.play(); }catch(e){ return showStartErr('Tap Start camera to begin.'); }
+  // play() can hang on a stream that never delivers a picture; the watchdog below deals with that
+  try{ await Promise.race([video.play(), new Promise(r => setTimeout(r, 3000))]); }catch(e){ return showStartErr('Tap Start camera to begin.'); }
   running = true; updateMirror();
+  watchCamera(stream);
+  camChannel?.postMessage({ took: tabId });
   $('startSheet').hidden = true;
   for(const id of ['setBtn', 'hint', 'capture', 'calBtn']) $(id).hidden = false;
   layout(); updateIntrinsics();
   if(catalogue[urlCube] && !trackers.size){ const t = new Tracker(urlCube); trackers.set(urlCube, t); primary = t; updateLabel(); $('top').classList.add('dim'); }
   showTips();
 }
-$('startBtn').addEventListener('click', startCamera);
+$('startBtn').addEventListener('click', () => { retries = 0; startCamera(); });
+
+/* Keeping the camera alive. Opening the page from a QR code can catch the camera while the phone's own
+   camera app is still letting go of it: the browser hands over a stream that never delivers a picture.
+   Each scan also opens a new tab, and an older tab can keep hold of the camera. So: check pictures are
+   really arriving and reopen the camera if not; let go of it when the page is hidden; and tell other
+   ChemCube tabs to let go when this one takes it. */
+function restartCamera(){
+  clearTimeout(watchdog);
+  if(starting) return;
+  if(retries >= 3){ stopStream(); running = false; return showStartErr('The camera didn’t start. Close other apps using the camera, then tap Start camera.'); }
+  retries++;
+  stopStream(); running = false;
+  setTimeout(() => { if(!document.hidden) startCamera(); }, 400 * retries);
+}
+function watchCamera(s){
+  const track = s.getVideoTracks()[0];
+  if(track){
+    track.onended = () => { if(stream === s && !document.hidden) restartCamera(); };
+    track.onmute = () => setTimeout(() => { if(stream === s && track.muted && !document.hidden) restartCamera(); }, 1500);
+  }
+  const t0 = video.currentTime;
+  watchdog = setTimeout(() => {
+    if(stream !== s || document.hidden) return;
+    const live = video.videoWidth > 0 && video.readyState >= 2 && video.currentTime > t0 && !(track && track.muted);
+    if(live) retries = 0; else restartCamera();
+  }, 2500);
+}
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden){
+    if(stream){ resumeOnShow = true; clearTimeout(watchdog); if(recorder?.state === 'recording') recorder.stop(); stopStream(); running = false; }
+  }else if(resumeOnShow){ resumeOnShow = false; retries = 0; startCamera(); }
+});
+addEventListener('pagehide', () => { clearTimeout(watchdog); stopStream(); running = false; });
+if(camChannel) camChannel.onmessage = e => {
+  if(e.data?.took && e.data.took !== tabId && stream){
+    clearTimeout(watchdog); stopStream(); running = false; resumeOnShow = false;
+    showStartErr('The camera is being used by another ChemCube tab. Tap Start camera to use it here.');
+  }
+};
 video.addEventListener('resize', () => { layout(); updateIntrinsics(); });   // e.g. phone rotated
 addEventListener('resize', layout);
 startCamera();   // try straight away; the browser asks for permission the first time
