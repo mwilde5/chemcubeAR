@@ -54,13 +54,9 @@ button:disabled{opacity:.45;cursor:default}
         <label class="stack" id="otherRow" hidden>Cube number <input type="number" id="other" min="1" max="97" value="1"></label>
         <div class="two">
           <label class="stack">Edge <b id="edgeVal"></b><input type="range" id="edge" min="25" max="100" step="1" value="50"></label>
-          <label class="stack">Inlay depth <b id="depthVal"></b><input type="range" id="depth" min="0.4" max="2" step="0.2" value="0.6"></label>
+          <label class="stack">Inlay depth <b id="depthVal"></b><input type="range" id="depth" min="1" max="2" step="0.2" value="1.2"></label>
         </div>
-        <label><input type="checkbox" id="textured"> Textured: the black is set into the cube, below the white surface</label>
-        <div id="texOpts" style="display:grid;gap:10px" hidden>
-          <label class="stack">How far below the surface <b id="reliefVal"></b><input type="range" id="relief" min="0.2" max="1" step="0.1" value="0.4"></label>
-          <p class="small">Up to 1 mm. Any deeper and the pocket walls hide the black when the cube is tilted, which stops it tracking. The bottom face stays flat, and no supports are needed.</p>
-        </div>
+        <p class="small">At least 1 mm deep, so the black on the sides is several nozzle lines thick. Thinner black on the side faces prints patchily or not at all, and the camera can't find a tag without its black outline.</p>
         <label class="stack">Bottom face
           <select id="bottom"><option value="qr">QR code that opens the viewer</option><option value="tag">Tag</option><option value="plain">Plain</option></select>
         </label>
@@ -98,7 +94,7 @@ button:disabled{opacity:.45;cursor:default}
           <button id="dl3mf" disabled>Download 3MF</button>
           <button id="dlstl" class="ghost" disabled>Download STLs (.zip)</button>
         </div>
-        <p class="small">In Bambu Studio, Orca or PrusaSlicer, the 3MF opens as one object made of parts. Give each part its filament: white for the body, black for the tags. If your slicer opens the parts as separate objects, load the STLs together and answer <i>Yes</i> when it asks to treat them as one object with multiple parts. Print with the bottom face on the plate.</p>
+        <p class="small">In Bambu Studio, Orca or PrusaSlicer, the 3MF opens as one object made of parts. Give each part its filament: white for the body, black for the tags. If your slicer opens the parts as separate objects, load the STLs together and answer <i>Yes</i> when it asks to treat them as one object with multiple parts. The file already sits with the bottom face (QR code and logo) on the plate: don't rotate it.</p>
       </section>
     </div>
   </div>
@@ -122,7 +118,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import Module from './vendor/manifold-3d/manifold.js';
 import { FACES, BOTTOM } from './lib/cube.js?v=13';
-import { buildCube, toSTL, to3MF } from './lib/cube3d.js?v=13';
+import { buildCube, toSTL, to3MF, printMeshes } from './lib/cube3d.js?v=14';
 
 const $ = id => document.getElementById(id);
 const status = (t, err) => { $('status').textContent = t; $('status').className = 'status' + (err ? ' err' : ''); };
@@ -150,17 +146,17 @@ Promise.all([
 const opt = () => ({
   cube: $('cube').value === 'other' ? Math.max(1, Math.min(97, Math.round(+$('other').value || 1))) : +$('cube').value,
   edge: +$('edge').value, depth: +$('depth').value, bottom: $('bottom').value,
-  finish: $('textured').checked ? 'recessed' : 'flush', relief: Math.min(1, +$('relief').value),
+  finish: 'flush',
   logoOn: $('logoOn').checked, colours: +$('colours').value, size: +$('size').value / 100, text: $('logoText').value.trim(),
 });
 function syncLabels(){
-  $('edgeVal').textContent = $('edge').value + ' mm'; $('depthVal').textContent = (+$('depth').value).toFixed(1) + ' mm'; $('sizeVal').textContent = $('size').value + '%'; $('reliefVal').textContent = (+$('relief').value).toFixed(1) + ' mm'; $('texOpts').hidden = !$('textured').checked;
+  $('edgeVal').textContent = $('edge').value + ' mm'; $('depthVal').textContent = (+$('depth').value).toFixed(1) + ' mm'; $('sizeVal').textContent = $('size').value + '%';
   $('otherRow').hidden = $('cube').value !== 'other'; $('logoOpts').hidden = !$('logoOn').checked; $('linkRow').hidden = $('bottom').value !== 'qr';
   $('logoOn').disabled = $('bottom').value === 'tag'; $('logoNote').hidden = $('bottom').value !== 'tag';
 }
 let timer = null;
 const later = () => { syncLabels(); clearTimeout(timer); timer = setTimeout(rebuild, 350); };
-['cube', 'other', 'edge', 'depth', 'bottom', 'link', 'logoOn', 'logoText', 'colours', 'size', 'textured', 'relief'].forEach(id => $(id).addEventListener('input', later));
+['cube', 'other', 'edge', 'depth', 'bottom', 'link', 'logoOn', 'logoText', 'colours', 'size'].forEach(id => $(id).addEventListener('input', later));
 $('logoFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if(!f) return;
   const url = URL.createObjectURL(f); logoImg = await loadImg(url);
@@ -308,7 +304,8 @@ $('dl3mf').addEventListener('click', async () => {
 });
 $('dlstl').addEventListener('click', () => {
   const files = {}, b = baseName();
-  parts.forEach(p => { files[`${b}-${slug(p.name)}.stl`] = toSTL(p.manifold.getMesh(), p.name); });
+  const meshes = printMeshes(parts);
+  parts.forEach((p, i) => { files[`${b}-${slug(p.name)}.stl`] = toSTL(meshes[i], p.name); });
   save(fflate.zipSync(files, {level:6}), b + '-stl.zip', 'application/zip'); status('STL files downloaded.');
 });
 window.__p3d = { get parts(){ return parts; }, rebuild, opt, camera, controls, renderer, scene };
