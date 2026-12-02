@@ -37,7 +37,7 @@ Tick **Lanyard tab** to add a tab with a hole on the free edge of the base, for 
 - a **3MF**: one object made of coloured parts. Assign a filament to each part in Bambu Studio, Orca or PrusaSlicer.
 - **STL files** (one per colour) as a fallback. Load them together and treat them as one object with multiple parts.
 
-Tick **Textured** to set the black 0.2–1 mm into the cube, below the white surface. It's limited to 1 mm because deeper pockets hide the black when the cube is tilted. The bottom face always stays flat, and no supports are needed. The logo can be black only, or split into up to three extra colours taken from the image. The tag layout matches the paper cubes, so printed cubes track the same way at any size. Print with the bottom face on the plate.
+The black is at least 1 mm thick (1.2 mm by default). On the side faces it prints as a thin vertical wall, and anything under about 1 mm is only one or two nozzle lines: slicers print that patchily or drop it, and a tag without its black outline can't be detected. Tick **Textured** to set the black 0.2–1 mm below the white surface; it keeps its full thickness underneath. It's limited to 1 mm because deeper pockets hide the black when the cube is tilted. The base always stays flat, and no supports are needed. The logo can be black only, or split into up to three extra colours taken from the image. The tag layout matches the paper cubes, so printed cubes track the same way at any size. The files already sit with the bottom face (QR code and logo) on the plate.
 
 ## Adding a molecule
 
