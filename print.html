@@ -48,7 +48,8 @@ button.link{background:none;color:var(--accent);padding:0;font-weight:600;font-s
     <div class="row">
       <label><input type="radio" name="paper" value="a4" checked> A4</label>
       <label><input type="radio" name="paper" value="letter"> US Letter</label>
-      <label>Cube edge <input type="number" id="edge" min="30" max="61" step="1" value="60"> mm <small id="edgeMax" class="small"></small></label>
+      <label><input type="radio" name="paper" value="a3"> A3</label>
+      <label>Cube edge <input type="number" id="edge" min="30" max="90" step="1" value="65"> mm <small id="edgeMax" class="small"></small></label>
     </div>
     <div class="row">
       <label><input type="radio" name="bottom" value="qr" checked> Bottom face: QR code that opens the viewer, with the logo</label>
@@ -106,13 +107,14 @@ $('all').onclick = () => document.querySelectorAll('#list input').forEach(i => i
 $('none').onclick = () => document.querySelectorAll('#list input').forEach(i => i.checked = false);
 
 /* ---------- printable net (from Tag Cube AR) ---------- */
-const PAPER = {a4:{w:297, h:210, label:'A4'}, letter:{w:279.4, h:215.9, label:'US Letter'}};   // landscape, mm
-const MARGIN = 7, HEADER = 16, TAB = 0.16;
+const PAPER = {a4:{w:297, h:210, label:'A4'}, letter:{w:279.4, h:215.9, label:'US Letter'}, a3:{w:420, h:297, label:'A3'}};   // landscape, mm
+// The title sits in the empty corner beside the net rather than above it, so the net can use the full page height.
+const MARGIN = 6, TAB = 0.16;
 const paper = () => document.querySelector('input[name=paper]:checked').value;
 // lanyard tab (mm, fixed whatever the cube size): sticks out from the base by L, folds back on itself and is glued double
 const LAN = { L: 13, w: 22, wf: 16, hole: 2.6, holeIn: 6 };
 const lanyardOn = () => $('lanyard').checked;
-const maxEdge = (p, lan = lanyardOn()) => { const P = PAPER[p]; return Math.floor(Math.min((P.w - 2*MARGIN) / (4 + TAB), (P.h - 2*MARGIN - HEADER - 2 - (lan ? 2 * LAN.L : 0)) / 3)); };
+const maxEdge = (p, lan = lanyardOn()) => { const P = PAPER[p]; return Math.floor(Math.min((P.w - 2*MARGIN) / (4 + TAB), (P.h - 2*MARGIN - 1 - (lan ? 2 * LAN.L : 0)) / 3)); };
 let wantedEdge = +$('edge').value || 60;
 $('edge').addEventListener('input', () => { wantedEdge = +$('edge').value || wantedEdge; });
 function syncEdge(){ const mx = maxEdge(paper()); $('edge').max = mx; $('edgeMax').textContent = `(max ${mx})`; $('edge').value = Math.min(wantedEdge, mx); }
@@ -206,6 +208,25 @@ function step(doc, n, title, body, x, y, w, pt){
   return yy + pt * 0.2;
 }
 
+// Title block in the top-right corner beside the net. Returns the y below it.
+function drawTitle(doc, P, S, m, R, y0){
+  const first = tagFor(m.cube, 0), big = Math.max(15, Math.min(24, S * 0.34));
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(big);
+  const pt = Math.max(11, Math.min(big, big * R.w / (doc.getTextWidth(m.name) * 1.08)));   // long names shrink to fit
+  text(doc, m.name, R.x, y0 + pt * 0.3, pt, 29, {bold:true});
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(110, 110, 115);
+  const y = y0 + pt * 0.3 + 5;
+  doc.text(`ChemCube ${m.cube}  ·  ${S} mm cube  ·  Tags ${first}–${first + 5}`, R.x, y);
+  doc.text(`Print at 100% (Actual size) on ${P.label} card, 160–220 gsm`, R.x, y + 3.6);
+  return y + 7.5;
+}
+// 50 mm scale bar for checking the print size
+function drawRuler(doc, x, y){
+  doc.setDrawColor(134, 134, 139); doc.setLineWidth(0.25); doc.setLineDashPattern([], 0);
+  doc.line(x, y, x + 50, y); for(let i = 0; i <= 50; i += 10) doc.line(x + i, y, x + i, y + (i % 50 ? 1.2 : 2.2));
+  doc.setFontSize(6.5); doc.setTextColor(110, 110, 115); doc.text('50 mm: check the print size', x + 25, y + 5.5, {align:'center'});
+}
+
 function drawSteps(doc, P, S, m, bottomQR, x0, y0, d, lanyard){
   const gap = 4, pt = Math.max(9, Math.min(13, S * 0.21));
   // the empty corners around the net: left of the top and bottom faces, and to the right of them
@@ -213,8 +234,10 @@ function drawSteps(doc, P, S, m, bottomQR, x0, y0, d, lanyard){
   const Rr = { x: x0 + 2 * S + d + gap + 2, w: P.w - MARGIN - (x0 + 2 * S + d + gap + 2) };
   step(doc, 1, 'Make your cube', 'Cut along the solid lines, fold the dashed lines with the print on the outside, and glue each tab inside the next face.' +
     (lanyard ? ' Fold the lanyard tab in half, glue it together and cut out the hole.' : ''), L.x, y0 + 3, L.w, pt);
-  const artH = S - d - gap - 4, artW = Math.min(Rr.w, artH * 2.5);
-  doc.addImage(howtoArt(artW, artH), 'PNG', Rr.x + (Rr.w - artW) / 2, y0 + 2, artW, artH, 'howto-art', 'FAST');
+  const top = drawTitle(doc, P, S, m, Rr, y0);
+  const artH = y0 + S - d - gap - top, artW = Math.min(Rr.w, artH * 2.5);
+  if(artH > 12) doc.addImage(howtoArt(artW, artH), 'PNG', Rr.x + (Rr.w - artW) / 2, top, artW, artH, 'howto-art', 'FAST');
+  drawRuler(doc, L.x + (pt * 0.34 + 3.2), y0 + S - d - gap - 7);
   const by = y0 + 2 * S + 6;
   if(bottomQR){
     const yEnd = step(doc, 2, 'Scan the base', 'Point your phone camera at the QR code on the bottom of the cube.', L.x, by, L.w, pt);
@@ -233,19 +256,10 @@ function drawSteps(doc, P, S, m, bottomQR, x0, y0, d, lanyard){
 
 function drawCube(doc, P, S, m, bottomQR, lanyard){
   const d = S * TAB, W = 4*S + d, H = 3*S + (lanyard ? 2 * LAN.L : 0);
-  const x0 = (P.w - W) / 2, y0 = MARGIN + HEADER + Math.max(0, ((P.h - 2*MARGIN - HEADER) - H) / 2);
+  const x0 = (P.w - W) / 2, y0 = MARGIN + Math.max(0, ((P.h - 2*MARGIN) - H) / 2);
   const faceXY = f => [x0 + f.col*S, y0 + f.row*S];
   const grid = {}; FACES.forEach(f => grid[f.col + ',' + f.row] = f);
   const first = tagFor(m.cube, 0);
-
-  // header
-  doc.setFont('helvetica', 'bold'); text(doc, m.name, MARGIN, MARGIN + 6.5, 20, 29, {bold:true});
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(110, 110, 115);
-  doc.text(`ChemCube ${m.cube}  ·  ${S} mm cube  ·  Print at 100% (Actual size) on ${P.label} card, 160–220 gsm  ·  Tags ${first}–${first + 5}`, MARGIN, MARGIN + 12);
-  const bx = P.w - MARGIN - 50, by = MARGIN + 1;
-  doc.setDrawColor(134, 134, 139); doc.setLineWidth(0.25); doc.setLineDashPattern([], 0);
-  doc.line(bx, by, bx + 50, by); for(let i = 0; i <= 50; i += 10) doc.line(bx + i, by, bx + i, by + (i % 50 ? 1.2 : 2.2));
-  doc.setFontSize(6.5); doc.setTextColor(110, 110, 115); doc.text('50 mm: check the print size', bx + 25, by + 5.5, {align:'center'});
 
   // faces
   FACES.forEach(f => {
@@ -335,7 +349,7 @@ function drawCube(doc, P, S, m, bottomQR, lanyard){
 
 function makePDF(cubes, p, S, bottomQR, lanyard = false){
   const P = PAPER[p];
-  const doc = new jspdf.jsPDF({orientation:'landscape', unit:'mm', format:p === 'a4' ? 'a4' : 'letter', compress:true});
+  const doc = new jspdf.jsPDF({orientation:'landscape', unit:'mm', format:p, compress:true});
   cubes.forEach((m, i) => { if(i) doc.addPage(); drawCube(doc, P, S, m, bottomQR, lanyard); });
   return doc;
 }

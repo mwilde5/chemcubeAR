@@ -24,11 +24,11 @@ The `brand` section of `molecules.json` sets the subject name, the logo and the 
 
 ## Printing cubes
 
-Open `print.html`, tick the molecules you want and download the PDF (one page per cube). Print at 100% / "Actual size", ideally on 160–220 gsm card. Cut the solid lines, fold the dashed lines with the print outside, and glue the tabs inside. Use the 50 mm bar on each page to check the printer hasn't rescaled it. Each page also has four numbered steps in the spare space around the net (make, scan, open, explore), an arrow to the QR code and a small drawing of the cube in use.
+Open `print.html`, tick the molecules you want and download the PDF (one page per cube). Print at 100% / "Actual size", ideally on 160–220 gsm card. Cubes can be up to 65 mm on A4, 64 mm on US Letter and 94 mm on A3; the name and print details sit in the space beside the net so it can use the full page height. Cut the solid lines, fold the dashed lines with the print outside, and glue the tabs inside. Use the 50 mm bar on each page to check the printer hasn't rescaled it. Each page also has four numbered steps in the spare space around the net (make, scan, open, explore), an arrow to the QR code and a small drawing of the cube in use.
 
 By default the bottom face carries a QR code that opens the viewer with that cube's molecule ready, with the logo and subject name underneath. You can choose a sixth tag instead, which drops the logo.
 
-Tick **Lanyard tab** to add a tab with a hole on the free edge of the base, for hanging the cube from a lanyard or keyring. The tab lies flat with the base, so the cube still stands up and no tag is covered. Fold it in half along the dashed line, glue the halves together and cut out the hole, so it is two layers thick. It needs room at the bottom of the page, so the largest cube drops from 59 mm to 50 mm on A4 (52 mm on US Letter).
+Tick **Lanyard tab** to add a tab with a hole on the free edge of the base, for hanging the cube from a lanyard or keyring. The tab lies flat with the base, so the cube still stands up and no tag is covered. Fold it in half along the dashed line, glue the halves together and cut out the hole, so it is two layers thick. It needs room at the bottom of the page, so the largest cube drops to 57 mm on A4 (58 mm on US Letter, 86 mm on A3).
 
 ## 3D-printing cubes
 
