@@ -222,7 +222,7 @@ import { createShowcase } from './lib/showcase.js?v=13';
 const SMOOTH = 0.5;          // 0 = raw tracking, 0.95 = very smooth
 const MAX_TRACKED = 4;       // cubes followed at once
 const HOLD_MS = 650;         // keep a cube on screen this long after its last good frame
-const CARD_STRICT_MS = 60000; // after a card cube is seen, a top tag on its own may be a spare card, not a cube
+const SIDES_MS = 2000;         // a top tag on its own belongs to a cube whose sides were seen this recently; otherwise it's a loose card
 const $ = id => document.getElementById(id);
 let lastVideoTime = -1;
 
@@ -241,7 +241,6 @@ const catalogue = {}; let brand = {};
    so any molecule's card fits any body. */
 let cardBodies = new Set([97]);
 const lastCard = new Map();        // body cube -> molecule of the last card seen in it (kept while the page is open)
-let cardSeenAt = -Infinity;
 const catReady = fetch('molecules.json', {cache:'no-cache'})
   .then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
   .then(j => {
@@ -312,6 +311,7 @@ class Tracker {
     this.isBody = cardBodies.has(cube);
     this.mol = this.isBody ? (lastCard.get(cube) ?? null) : cube;
     this.cardVote = null; this.cardVotes = 0;
+    this.asCard = false; this.sidesAt = -Infinity;      // a loose card: the box stands on the card instead of round a cube
     this.anchor = new THREE.Group(); this.anchor.matrixAutoUpdate = false; this.anchor.visible = false; scene.add(this.anchor);
     this.euro = {valid:false, pos:new THREE.Vector3(), quat:new THREE.Quaternion(), vPos:0, vRot:0, t:0};
     this.shown = {valid:false, pos:new THREE.Vector3(), quat:new THREE.Quaternion()};
@@ -325,7 +325,7 @@ class Tracker {
       this.loadModel();
     });
   }
-  setChip(){ const m = catalogue[this.mol]; this.chip.textContent = m ? m.name : this.isBody ? 'Show the card' : `Cube ${this.cube}`; }
+  setChip(){ const m = catalogue[this.mol]; this.chip.textContent = m ? m.name : this.isBody ? 'Show the card' : this.asCard ? `Card ${this.cube}` : `Cube ${this.cube}`; }
   loadModel(){
     const mol = this.mol, sc = this.sc; this.failed = false;
     if(!sc) return;
@@ -379,8 +379,8 @@ function updateLabel(){
     $('molInfo').textContent = !t.mol ? '' : !m ? `No molecule is set for cube ${t.mol} in molecules.json.` : t.failed ? `Could not load ${m.file}` : (m.info || '');
     return;
   }
-  $('cubeNo').textContent = `Cube ${t.cube}`;
-  $('molName').textContent = m ? m.name : 'Unassigned cube';
+  $('cubeNo').textContent = t.asCard ? `Card · Cube ${t.cube}` : `Cube ${t.cube}`;
+  $('molName').textContent = m ? m.name : t.asCard ? 'Unassigned card' : 'Unassigned cube';
   $('molInfo').textContent = !m ? 'No molecule is set for this cube in molecules.json.' : t.failed ? `Could not load ${m.file}` : (m.info || '');
 }
 
@@ -589,7 +589,16 @@ function trackFrame(){
     // a single face seen at a steep angle fits less exactly, so it's allowed a little more error
     const limit = markers.length >= 2 ? Math.max(3, proc.width / 160) : Math.max(4.5, proc.width / 110);
     if(!pose || pose.rms > limit) continue;
-    const R = pose.R, tv = pose.t;
+    const R = pose.R;
+    // A loose card (its top tag alone, with no sides of that cube seen just now): the pose puts the cube's centre
+    // under the card, inside the table, so stand the box on the card instead, one cube higher.
+    if(!t.isBody){
+      const onlyTop = markers.length === 1 && markers[0].id === 4;
+      if(!onlyTop) t.sidesAt = now;
+      const asCard = onlyTop && now - t.sidesAt > SIDES_MS;
+      if(asCard !== t.asCard){ t.asCard = asCard; t.setChip(); if(t === primary) updateLabel(); }
+    }
+    const tv = t.asCard ? [pose.t[0] + R[1], pose.t[1] + R[4], pose.t[2] + R[7]] : pose.t;
     tmpM.set(R[0],R[1],R[2],tv[0], R[3],R[4],R[5],tv[1], R[6],R[7],R[8],tv[2], 0,0,0,1).premultiply(CV2GL);
     tmpM.decompose(tmpP, tmpQ, tmpS);
     if(!t.visible){ t.reset(); if(now - t.lastSeen > 1200) t.sc?.rise(); }   // re-acquired: snap into place, and rise again after a real gap
@@ -617,8 +626,9 @@ function trackFrame(){
 }
 
 /* ---------- card cubes ----------
-   A card counts only while it sits in a card cube's slot: its tag has to be where that cube's top face is.
-   Spare cards lying on the table are ignored, and a card's top tag inside a body never starts a cube of its own. */
+   A card belongs to a card cube only while it sits in the slot: its tag has to be where that cube's top face is.
+   A card's top tag inside a body never starts a cube of its own. A loose card works on its own, with the
+   molecule standing on it (see the tracking loop). */
 function projectPt(pose, p){
   const R = pose.R, t = pose.t;
   const x = R[0]*p[0] + R[1]*p[1] + R[2]*p[2] + t[0], y = R[3]*p[0] + R[4]*p[1] + R[5]*p[2] + t[1], z = R[6]*p[0] + R[7]*p[1] + R[8]*p[2] + t[2];
@@ -635,7 +645,6 @@ function sortCards(entries, now){
   const tops = entries.filter(([c, mk]) => !cardBodies.has(c) && mk.some(m => m.id === 4));
   // bodies: only their four side tags exist (their own top and bottom tag IDs are never printed)
   const bodies = entries.filter(([c]) => cardBodies.has(c)).map(([c, mk]) => [c, mk.filter(m => m.id <= 3)]).filter(([, mk]) => mk.length);
-  if(bodies.length) cardSeenAt = now;
   for(const [c, mk] of bodies){
     const t = trackers.get(c);
     const pose = solveCubePose(mk, K, t && now - t.lastSeen < 300 ? t.prevPose : null);
@@ -663,9 +672,7 @@ function sortCards(entries, now){
   }
   for(const [c, mk0] of entries){
     if(cardBodies.has(c)) continue;
-    let mk = used.has(c) ? mk0.filter(m => m.id !== 4) : mk0;
-    // while card cubes are about, a top tag on its own may be a spare card: only trust it for a cube already being followed
-    if(mk.length === 1 && mk[0].id === 4 && now - cardSeenAt < CARD_STRICT_MS && !trackers.get(c)?.visible) mk = [];
+    const mk = used.has(c) ? mk0.filter(m => m.id !== 4) : mk0;
     if(mk.length) ranked.push([c, mk]);
   }
   ranked.sort((a, b) => b[1].length - a[1].length);
@@ -962,7 +969,7 @@ if('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.regi
 
 window.__chemcube = {
   get cube(){ return primary?.cube ?? null; }, get mol(){ return primary?.mol ?? null; }, get tracking(){ return [...trackers.values()].some(t => t.visible); },
-  get trackers(){ return [...trackers.values()].map(t => ({cube:t.cube, mol:t.mol, visible:t.visible, faces:t.faces, body:t.isBody})); },
+  get trackers(){ return [...trackers.values()].map(t => ({cube:t.cube, mol:t.mol, visible:t.visible, faces:t.faces, body:t.isBody, card:t.asCard})); },
   get label(){ return [$('cubeNo').textContent, $('molName').textContent]; },
   get visibleCubes(){ return [...trackers.values()].filter(t => t.visible).map(t => t.cube).sort((a, b) => a - b); },
   get pose(){ const t = primary; return t ? {pos:t.shown.pos.toArray(), quat:t.shown.quat.toArray(), raw:t.prevPose} : null; },
