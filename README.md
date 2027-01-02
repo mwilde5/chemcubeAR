@@ -32,12 +32,21 @@ Tick **Lanyard tab** to add a tab with a hole on the free edge of the base, for 
 
 ## 3D-printing cubes
 
-`print3d.html` makes a solid cube for a multi-material printer. The body is white, and the tags, QR code and an optional logo with text (on the bottom face, under the QR code) are inlaid flush with the surface, 0.6 mm deep by default. Choose a molecule, the edge length and the logo options, check the 3D preview, then download:
+`print3d.html` makes a solid cube for a multi-material printer. The body is white, and the tags, QR code and an optional logo with text (on the bottom face, under the QR code) are inlaid flush with the surface. Choose a molecule, the edge length and the logo options, check the 3D preview, then download:
 
 - a **3MF**: one object made of coloured parts. Assign a filament to each part in Bambu Studio, Orca or PrusaSlicer.
 - **STL files** (one per colour) as a fallback. Load them together and treat them as one object with multiple parts.
 
 The black is at least 1 mm thick (1.2 mm by default). On the side faces it prints as a thin vertical wall, and anything under about 1 mm is only one or two nozzle lines: slicers print that patchily or drop it, and a tag without its black outline can't be detected. Tick **Textured** to set the black 0.2–1 mm below the white surface; it keeps its full thickness underneath. It's limited to 1 mm because deeper pockets hide the black when the cube is tilted. The base always stays flat, and no supports are needed. The logo can be black only, or split into up to three extra colours taken from the image. The tag layout matches the paper cubes, so printed cubes track the same way at any size. The files already sit with the bottom face (QR code and logo) on the plate.
+
+### Card cubes
+
+Under **What to make**, `print3d.html` can also make a card cube: one shared 50 mm body with a card that slides into its top, so changing the molecule only means printing a new card. The shapes are those of the *ChemCube with swappable molecule card* design, so cards made here fit bodies made here.
+
+- **Cube body for cards**: side tags 576–579 (cube 97) on every body, the base QR code (it opens the viewer with `?cube=97`) and logo, and the card slot: 45° rails, a click strip with a bump, and a key at the back so the card only goes in one way round. Print it standing on its base with 5 walls, the purge tower on and supports off.
+- **Card**: pick any molecule. The card's top carries that molecule's own top tag, 6(N−1)+4 (aspirin is 4, (R)-carvone 22), and its name is engraved underneath. It's 3.8 mm thick, with a 0.25 mm gap each side in the slot. The file sits tag side down. Tick **Sealed pocket** for a 26 mm pocket 1.2 mm above the underside; pause the print at 2.8 mm (layer 14 with 0.2 mm layers), drop in a thin 25 mm NFC sticker and resume, so the sticker is sealed in.
+
+In the viewer, the body has no molecule of its own. It takes the molecule from the card in its slot, tracks all five tags as one cube and remembers the card when it turns out of sight, changing only when it sees a different card in the slot. Until it has seen a card it says "Turn the cube to show the card". A loose card works on its own too: lying on the table or held up, it shows its molecule with the box standing on the card. Standalone cubes work as before, alongside card cubes. A cube's top tag seen on its own counts as a loose card unless that cube's sides were in view in the last 2 seconds, so a standalone cube first seen from directly above shows its box standing on top until a side comes into view. Card bodies are listed in `molecules.json` as `"cardBodies": [97]`; don't give cube 97 a molecule.
 
 ## Adding a molecule
 
@@ -47,13 +56,13 @@ The black is at least 1 mm thick (1.2 mm by default). On the side faces it print
    { "cube": 15, "name": "Caffeine", "info": "Coffee and tea", "file": "models/caffeine.glb",
      "formula": "C8H10N4O2", "mass": 194.19, "description": "The stimulant in coffee, tea and cola." }
    ```
-3. Print that cube from `print.html`.
+3. Print that cube from `print.html`, or print its card for a card cube from `print3d.html`.
 
 The viewer itself doesn't change.
 
 ## How cubes are numbered
 
-Each cube carries six AprilTags from the tag36h11 family, one per face. All five tag faces have full-size tags. The bottom face carries a smaller QR code, with the logo and subject name underneath. The bottom face's tag is replaced by the QR code unless you choose otherwise when printing. Cube N uses tag IDs 6(N−1) to 6(N−1)+5, in the order front, right, back, left, top, bottom. Cube 1 uses tags 0–5, cube 2 uses tags 6–11, and so on. The family has 587 tags, which allows up to 97 cubes.
+Each cube carries six AprilTags from the tag36h11 family, one per face. All five tag faces have full-size tags. The bottom face carries a smaller QR code, with the logo and subject name underneath. The bottom face's tag is replaced by the QR code unless you choose otherwise when printing. Cube N uses tag IDs 6(N−1) to 6(N−1)+5, in the order front, right, back, left, top, bottom. Cube 1 uses tags 0–5, cube 2 uses tags 6–11, and so on. The family has 587 tags, which allows up to 97 cubes. Cube 97 is kept for the card cubes' shared body, leaving 96 for molecules.
 
 ## Files
 

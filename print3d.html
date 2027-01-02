@@ -43,32 +43,46 @@ button:disabled{opacity:.45;cursor:default}
 <main>
   <div>
     <h1>3D-print <span>cubes</span></h1>
-    <p>A solid cube with the tags inlaid in black, flush with the surface, and an optional inlaid logo. Download a multi-part 3MF, assign a filament to each part in your slicer, and print. It tracks exactly like the paper cubes. <a href="print.html">Paper cubes</a> · <a href="./">Viewer</a></p>
+    <p>A solid cube with the tags inlaid in black, flush with the surface, and an optional inlaid logo. Or a card cube: one shared cube with a slide-in card on top, so you can change the molecule by printing just a new card. Download a multi-part 3MF, assign a filament to each part in your slicer, and print. <a href="print.html">Paper cubes</a> · <a href="./">Viewer</a></p>
   </div>
 
   <div class="layout">
     <div style="display:grid;gap:18px">
       <section class="card">
-        <h2>Cube</h2>
-        <label class="stack">Molecule <select id="cube"></select></label>
-        <label class="stack" id="otherRow" hidden>Cube number <input type="number" id="other" min="1" max="97" value="1"></label>
+        <h2>What to make</h2>
+        <label><input type="radio" name="mode" value="cube" checked> Standalone cube: one molecule</label>
+        <label><input type="radio" name="mode" value="card"> Card: the slide-in card for any molecule</label>
+        <label><input type="radio" name="mode" value="body"> Cube body for cards: the shared cube with the card slot</label>
+        <p class="small" id="modeNote"></p>
+      </section>
+
+      <section class="card">
+        <h2 id="cubeHead">Cube</h2>
+        <label class="stack" id="molRow">Molecule <select id="cube"></select></label>
+        <label class="stack" id="otherRow" hidden>Cube number <input type="number" id="other" min="1" max="96" value="1"></label>
         <div class="two">
-          <label class="stack">Edge <b id="edgeVal"></b><input type="range" id="edge" min="25" max="100" step="1" value="50"></label>
+          <label class="stack" id="edgeRow">Edge <b id="edgeVal"></b><input type="range" id="edge" min="25" max="100" step="1" value="50"></label>
           <label class="stack">Black thickness <b id="depthVal"></b><input type="range" id="depth" min="1" max="2" step="0.2" value="1.2"></label>
         </div>
         <p class="small">At least 1 mm, so the black on the side faces is several nozzle lines thick. Thinner black prints patchily or not at all there, and the camera can't find a tag without its black outline.</p>
+        <div id="cardOpts" style="display:grid;gap:8px" hidden>
+          <label><input type="checkbox" id="nfc"> Sealed pocket for a 25 mm NFC sticker</label>
+          <p class="small">The sticker is sealed inside the card, under 1.2 mm of plastic, so it can't be peeled off. Add a pause at 2.8 mm (layer 14 with 0.2 mm layers): the printer stops with the round pocket open. Drop a thin paper sticker in with tweezers (up to 0.4 mm thick, backing off), press it flat below the rim, then resume. Without the tick the card is solid.</p>
+        </div>
+        <div id="texRow">
         <label><input type="checkbox" id="textured"> Textured: the black is set into the cube, below the white surface</label>
         <div id="texOpts" style="display:grid;gap:10px" hidden>
           <label class="stack">How far below the surface <b id="reliefVal"></b><input type="range" id="relief" min="0.2" max="1" step="0.1" value="0.6"></label>
           <p class="small">The black keeps its full thickness underneath. Up to 1 mm: any deeper and the pocket walls hide the black when the cube is tilted, which stops it tracking. The base stays flat so it prints cleanly on the plate, and no supports are needed.</p>
         </div>
-        <label class="stack">Bottom face
-          <select id="bottom"><option value="qr">QR code that opens the viewer</option><option value="tag">Tag</option><option value="plain">Plain</option></select>
+        </div>
+        <label class="stack" id="bottomRow">Bottom face
+          <select id="bottom"><option value="qr">QR code that opens the viewer</option><option value="tag" id="bottomTag">Tag</option><option value="plain">Plain</option></select>
         </label>
         <label class="stack" id="linkRow">Viewer link (for the QR code) <input type="text" id="link"></label>
       </section>
 
-      <section class="card">
+      <section class="card" id="logoCard">
         <h2>Logo</h2>
         <label><input type="checkbox" id="logoOn" checked> Logo and text on the bottom face, under the QR code</label>
         <p class="small" id="logoNote" hidden>The logo goes on the bottom face, so it isn't available when the bottom face is a tag.</p>
@@ -99,7 +113,7 @@ button:disabled{opacity:.45;cursor:default}
           <button id="dl3mf" disabled>Download 3MF</button>
           <button id="dlstl" class="ghost" disabled>Download STLs (.zip)</button>
         </div>
-        <p class="small">In Bambu Studio, Orca or PrusaSlicer, the 3MF opens as one object made of parts. Give each part its filament: white for the body, black for the tags. If your slicer opens the parts as separate objects, load the STLs together and answer <i>Yes</i> when it asks to treat them as one object with multiple parts. The file already sits with the bottom face (QR code and logo) on the plate: don't rotate it.</p>
+        <p class="small">In Bambu Studio, Orca or PrusaSlicer, the 3MF opens as one object made of parts. Give each part its filament: white for the body, black for the tags. If your slicer opens the parts as separate objects, load the STLs together and answer <i>Yes</i> when it asks to treat them as one object with multiple parts. <span id="printNote"></span></p>
       </section>
     </div>
   </div>
@@ -123,21 +137,22 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import Module from './vendor/manifold-3d/manifold.js';
 import { FACES, BOTTOM } from './lib/cube.js?v=13';
-import { buildCube, toSTL, to3MF, printMeshes } from './lib/cube3d.js?v=14';
+import { buildCube, buildCardBody, buildCard, CARD, toSTL, to3MF, printMeshes } from './lib/cube3d.js?v=15';
 
 const $ = id => document.getElementById(id);
 const status = (t, err) => { $('status').textContent = t; $('status').className = 'status' + (err ? ' err' : ''); };
 const slug = t => String(t).toLowerCase().replace(/α/g, 'alpha').replace(/β/g, 'beta').normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'cube';
 
 /* ---------- setup ---------- */
-let wasm, codes, molecules = [], brand = {}, logoImg = null, parts = [];
+let wasm, codes, molecules = [], brand = {}, logoImg = null, parts = [], cardBodies = [97];
 try{ codes = new AR.Detector({dictionaryName:'APRILTAG_36h11'}).dictionary.codeList; }catch(e){ status('The tag library did not load. Check the internet connection and reload.', true); }
 const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 
 Promise.all([
   Module().then(m => { m.setup(); wasm = m; }),
   fetch('molecules.json', {cache:'no-cache'}).then(r => r.json()).then(async j => {
-    molecules = (j.molecules || []).slice().sort((a, b) => a.cube - b.cube); brand = j.brand || {};
+    if(Array.isArray(j.cardBodies) && j.cardBodies.length) cardBodies = j.cardBodies.map(Number);
+    molecules = (j.molecules || []).filter(m => !cardBodies.includes(m.cube)).sort((a, b) => a.cube - b.cube); brand = j.brand || {};
     const here = new URL('./', location.href).href;
     $('link').value = location.protocol === 'https:' ? here : (j.viewer || here);
     $('logoText').value = brand.subject || '';
@@ -148,20 +163,78 @@ Promise.all([
 ]).then(() => { syncLabels(); rebuild(); }).catch(e => status('Could not start: ' + (e.message || e), true));
 
 /* ---------- options ---------- */
+const mode = () => document.querySelector('input[name=mode]:checked').value;
 const opt = () => ({
-  cube: $('cube').value === 'other' ? Math.max(1, Math.min(97, Math.round(+$('other').value || 1))) : +$('cube').value,
-  edge: +$('edge').value, depth: +$('depth').value, bottom: $('bottom').value,
+  mode: mode(),
+  // cube 97 is the card cube's shared body, so a standalone cube or card can't use it
+  cube: $('cube').value === 'other' ? Math.max(1, Math.min(96, Math.round(+$('other').value || 1))) : +$('cube').value,
+  edge: mode() === 'cube' ? +$('edge').value : CARD.edge, depth: mode() === 'card' ? Math.min(1.4, +$('depth').value) : +$('depth').value,
+  bottom: mode() === 'body' && $('bottom').value === 'tag' ? 'qr' : $('bottom').value, nfc: $('nfc').checked,
   finish: $('textured').checked ? 'recessed' : 'flush', relief: Math.min(1, +$('relief').value),
   logoOn: $('logoOn').checked, colours: +$('colours').value, size: +$('size').value / 100, text: $('logoText').value.trim(),
 });
+const MODE_NOTES = {
+  cube: 'A cube for one molecule, as before.',
+  card: 'A card fits any cube body made here. Its top carries the molecule\u2019s own top tag, so the viewer shows that molecule when the card is in a card cube. The name is engraved underneath.',
+  body: 'One cube body takes every card. Its side tags (576\u2013579) are the same on every body, and the viewer takes the molecule from the card on top. Card cubes are 50 mm.',
+};
 function syncLabels(){
+  const md = mode();
+  $('modeNote').textContent = MODE_NOTES[md];
+  $('cubeHead').textContent = md === 'card' ? 'Card' : md === 'body' ? 'Cube body' : 'Cube';
+  $('molRow').hidden = md === 'body'; $('edgeRow').hidden = md !== 'cube'; $('texRow').hidden = md !== 'cube';
+  $('cardOpts').hidden = md !== 'card'; $('bottomRow').hidden = md === 'card'; $('logoCard').hidden = md === 'card';
+  $('bottomTag').disabled = md === 'body'; if(md === 'body' && $('bottom').value === 'tag') $('bottom').value = 'qr';
+  $('depth').max = md === 'card' ? 1.4 : 2;
+  $('printNote').textContent = md === 'card'
+    ? 'The file already sits tag side down, so the tag comes out flat and crisp: don\u2019t turn it over. Use 0.2 mm layers. Print one card first and check how it slides. If it\u2019s tight, sand its slanted sides a little.'
+    : md === 'body'
+    ? 'The file already stands on its base: don\u2019t rotate it. Keep 5 walls, so the rails beside the slot print solid, turn the purge tower on, and keep supports off, as they would block the slot. Afterwards, pick any strings out of the slot and the two slits beside the click strip.'
+    : 'The file already sits with the bottom face (QR code and logo) on the plate: don\u2019t rotate it.';
   $('edgeVal').textContent = $('edge').value + ' mm'; $('depthVal').textContent = (+$('depth').value).toFixed(1) + ' mm'; $('reliefVal').textContent = (+$('relief').value).toFixed(1) + ' mm'; $('texOpts').hidden = !$('textured').checked; $('sizeVal').textContent = $('size').value + '%';
-  $('otherRow').hidden = $('cube').value !== 'other'; $('logoOpts').hidden = !$('logoOn').checked; $('linkRow').hidden = $('bottom').value !== 'qr';
+  $('otherRow').hidden = md === 'body' || $('cube').value !== 'other'; $('logoOpts').hidden = !$('logoOn').checked; $('linkRow').hidden = md === 'card' || $('bottom').value !== 'qr';
   $('logoOn').disabled = $('bottom').value === 'tag'; $('logoNote').hidden = $('bottom').value !== 'tag';
 }
 let timer = null;
 const later = () => { syncLabels(); clearTimeout(timer); timer = setTimeout(rebuild, 350); };
-['cube', 'other', 'edge', 'depth', 'bottom', 'link', 'logoOn', 'logoText', 'colours', 'size', 'textured', 'relief'].forEach(id => $(id).addEventListener('input', later));
+['cube', 'other', 'edge', 'depth', 'bottom', 'link', 'logoOn', 'logoText', 'colours', 'size', 'textured', 'relief', 'nfc'].forEach(id => $(id).addEventListener('input', later));
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', later));
+
+/* ---------- a card's name, engraved underneath: text -> rectangles in mm ---------- */
+function rasterRects(cls, W, H, ppm, u0, vTop, want = 1){
+  // row runs of pixels equal to `want`, merged downwards while identical -> few rectangles [u0, v0, u1, v1]
+  const rects = [], open = new Map();
+  for(let y = 0; y < H; y++){
+    const next = new Map();
+    let x = 0;
+    while(x < W){
+      if(cls[y * W + x] !== want){ x++; continue; }
+      let x2 = x; while(x2 < W && cls[y * W + x2] === want) x2++;
+      const key = x + ',' + x2, prev = open.get(key), v0 = vTop - (y + 1) / ppm;
+      if(prev){ prev[1] = v0; next.set(key, prev); }
+      else { const r = [u0 + x / ppm, v0, u0 + x2 / ppm, vTop - y / ppm]; rects.push(r); next.set(key, r); }
+      x = x2;
+    }
+    open.clear(); for(const [k2, v] of next) open.set(k2, v);
+  }
+  return rects;
+}
+function nameRects(text){
+  if(!text) return [];
+  const ppm = 20, maxW = 36, C = CARD.card, W = Math.round((maxW + 2) * ppm), H = Math.round(9 * ppm);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  // letters about 5 mm tall (4.5 mm for long names), as in the design; shrink to fit the card
+  let px = (text.length > 9 ? C.nameH * 0.9 : C.nameH) * ppm / 0.72;
+  const font = p => `700 ${p}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  g.font = font(px); while(g.measureText(text).width > maxW * ppm && px > 8){ px -= 1; g.font = font(px); }
+  const mt = g.measureText(text), asc = mt.actualBoundingBoxAscent || px * 0.72, desc = mt.actualBoundingBoxDescent || 0;
+  g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText(text, W / 2, H / 2 + (asc - desc) / 2);
+  const d = g.getImageData(0, 0, W, H).data, cls = new Int8Array(W * H);
+  for(let i = 0, p = 0; i < d.length; i += 4, p++) cls[p] = d[i] < 128 ? 1 : 0;
+  return rasterRects(cls, W, H, ppm, -W / 2 / ppm, H / 2 / ppm);
+}
 $('logoFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if(!f) return;
   const url = URL.createObjectURL(f); logoImg = await loadImg(url);
@@ -268,12 +341,15 @@ async function rebuild(){
   try{
     const t0 = performance.now();
     let qr = null;
-    if(o.bottom === 'qr'){
-      const u = new URL($('link').value.trim() || './', location.href); u.searchParams.set('cube', o.cube);
+    const qrCube = o.mode === 'body' ? cardBodies[0] : o.cube;
+    if(o.bottom === 'qr' && o.mode !== 'card'){
+      const u = new URL($('link').value.trim() || './', location.href); u.searchParams.set('cube', qrCube);
       qr = qrcode(0, 'M'); qr.addData(u.href); qr.make();
     }
     parts.forEach(p => p.manifold.delete && p.manifold.delete());
-    parts = buildCube(wasm, { cube:o.cube, edge:o.edge, depth:o.depth, codes, bottom:o.bottom, qr, art:logoArt(o), finish:o.finish, relief:o.relief });
+    if(o.mode === 'card') parts = buildCard(wasm, { mol:o.cube, codes, depth:o.depth, nfc:o.nfc, nameRects:nameRects(molName(o.cube)) });
+    else if(o.mode === 'body') parts = buildCardBody(wasm, { bodyCube:cardBodies[0], depth:o.depth, codes, bottom:o.bottom, qr, art:logoArt(o) });
+    else parts = buildCube(wasm, { cube:o.cube, edge:o.edge, depth:o.depth, codes, bottom:o.bottom, qr, art:logoArt(o), finish:o.finish, relief:o.relief });
     // preview (glTF/three y-up matches the cube frame: +y top, +z front)
     group.clear();
     for(const p of parts){
@@ -286,34 +362,49 @@ async function rebuild(){
       const flat = geo.toNonIndexed(); flat.computeVertexNormals();
       group.add(new THREE.Mesh(flat, new THREE.MeshStandardMaterial({color:p.color, roughness:0.55, metalness:0})));
     }
-    if(framed !== o.edge){ camera.position.set(o.edge * 1.9, o.edge * 1.5, o.edge * 2.4); controls.target.set(0, 0, 0); framed = o.edge; }
+    const frame = o.mode + o.edge;
+    if(framed !== frame){
+      const ty = o.mode === 'card' ? CARD.floor + 2 - CARD.edge / 2 : 0, k = o.mode === 'card' ? 0.8 : 1;
+      camera.position.set(o.edge * 1.9 * k, ty + o.edge * 1.5 * k, o.edge * 2.4 * k); controls.target.set(0, ty, 0); framed = frame;
+    }
     const name = o.cube && molecules.find(m => m.cube === o.cube)?.name;
     $('parts').innerHTML = '';
     for(const p of parts){
       const li = document.createElement('li'); li.innerHTML = '<span class="sw"></span><span></span>';
       li.firstChild.style.background = p.color; li.lastChild.textContent = `${p.name} (${p.color})`; $('parts').appendChild(li);
     }
-    status(`Cube ${o.cube}${name ? ' · ' + name : ''} · ${o.edge} mm · ${parts.length} parts · built in ${Math.round(performance.now() - t0)} ms`);
+    const what = o.mode === 'card' ? `Card · cube ${o.cube}${name ? ' · ' + name : ''} · tag ${(o.cube - 1) * 6 + 4}${o.nfc ? ' · NFC pocket' : ''}`
+      : o.mode === 'body' ? `Card cube body · tags ${(cardBodies[0] - 1) * 6}\u2013${(cardBodies[0] - 1) * 6 + 3} · ${o.edge} mm`
+      : `Cube ${o.cube}${name ? ' · ' + name : ''} · ${o.edge} mm`;
+    status(`${what} · ${parts.length} parts · built in ${Math.round(performance.now() - t0)} ms`);
     $('dl3mf').disabled = $('dlstl').disabled = false;
   }catch(e){ console.error(e); status('Could not build the cube: ' + (e.message || e), true); }
 }
 
 /* ---------- downloads ---------- */
 function save(bytes, name, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
-function baseName(){ const o = opt(); const m = molecules.find(x => x.cube === o.cube); return `chemcube-${o.cube}${m ? '-' + slug(m.name) : ''}-${o.edge}mm${o.finish !== 'flush' ? '-textured' : ''}`; }
+const molName = n => molecules.find(m => m.cube === n)?.name || `Cube ${n}`;
+function baseName(){
+  const o = opt(), m = molecules.find(x => x.cube === o.cube);
+  if(o.mode === 'card') return `chemcube-card-${o.cube}${m ? '-' + slug(m.name) : ''}${o.nfc ? '-nfc' : ''}`;
+  if(o.mode === 'body') return `chemcube-card-cube-body-${CARD.edge}mm`;
+  return `chemcube-${o.cube}${m ? '-' + slug(m.name) : ''}-${o.edge}mm${o.finish !== 'flush' ? '-textured' : ''}`;
+}
+const down = () => opt().mode === 'card' ? 'top' : 'bottom';    // cards print tag side down
 $('dl3mf').addEventListener('click', async () => {
   status('Writing the 3MF…');
   const o = opt(), m = molecules.find(x => x.cube === o.cube);
-  const bytes = await to3MF(parts, `ChemCube ${o.cube}${m ? ' ' + m.name : ''}`, fflate.zipSync);
+  const title = o.mode === 'card' ? `ChemCube card ${o.cube}${m ? ' ' + m.name : ''}` : o.mode === 'body' ? 'ChemCube card cube body' : `ChemCube ${o.cube}${m ? ' ' + m.name : ''}`;
+  const bytes = await to3MF(parts, title, fflate.zipSync, down());
   save(bytes, baseName() + '.3mf', 'model/3mf'); status('3MF downloaded.');
 });
 $('dlstl').addEventListener('click', () => {
   const files = {}, b = baseName();
-  const meshes = printMeshes(parts);
+  const meshes = printMeshes(parts, down());
   parts.forEach((p, i) => { files[`${b}-${slug(p.name)}.stl`] = toSTL(meshes[i], p.name); });
   save(fflate.zipSync(files, {level:6}), b + '-stl.zip', 'application/zip'); status('STL files downloaded.');
 });
-window.__p3d = { get parts(){ return parts; }, rebuild, opt, camera, controls, renderer, scene };
+window.__p3d = { get parts(){ return parts; }, rebuild, opt, camera, controls, renderer, scene, nameRects };
 </script>
 </body>
 </html>
