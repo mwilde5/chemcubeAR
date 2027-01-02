@@ -216,12 +216,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { solveCubePose, refineCorners, cubeOfTag, faceOfTag, MAX_CUBES } from './lib/cube.js?v=13';
+import { solveCubePose, refineCorners, cubeOfTag, faceOfTag, MAX_CUBES, FACES } from './lib/cube.js?v=13';
 import { createShowcase } from './lib/showcase.js?v=13';
 
 const SMOOTH = 0.5;          // 0 = raw tracking, 0.95 = very smooth
 const MAX_TRACKED = 4;       // cubes followed at once
 const HOLD_MS = 650;         // keep a cube on screen this long after its last good frame
+const CARD_STRICT_MS = 60000; // after a card cube is seen, a top tag on its own may be a spare card, not a cube
 const $ = id => document.getElementById(id);
 let lastVideoTime = -1;
 
@@ -235,15 +236,26 @@ const settings = { fov: store.get('fov', 64), far: store.get('far', false), outl
 
 /* ---------- molecule list ---------- */
 const catalogue = {}; let brand = {};
+/* Card cubes: a shared body (cube 97 by default) with a slide-in card on top. The body has no molecule of its own:
+   its four side tags say where it is, and the card carries the top tag of a molecule's own cube, 6(N-1)+4,
+   so any molecule's card fits any body. */
+let cardBodies = new Set([97]);
+const lastCard = new Map();        // body cube -> molecule of the last card seen in it (kept while the page is open)
+let cardSeenAt = -Infinity;
 const catReady = fetch('molecules.json', {cache:'no-cache'})
   .then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
-  .then(j => { (j.molecules || []).forEach(m => catalogue[m.cube] = m); brand = j.brand || {}; return true; })
+  .then(j => {
+    (j.molecules || []).forEach(m => catalogue[m.cube] = m); brand = j.brand || {};
+    if(Array.isArray(j.cardBodies)) cardBodies = new Set(j.cardBodies.map(Number));
+    return true;
+  })
   .catch(() => { showStartErr('Could not load the molecule list (molecules.json).'); return false; });
 
 const urlCube = parseInt(new URLSearchParams(location.search).get('cube'), 10);
 catReady.then(() => {
   const m = catalogue[urlCube];
-  if(m){ $('startCube').textContent = `This cube: ${m.name}`; $('startCube').hidden = false; getModel(urlCube); }
+  if(cardBodies.has(urlCube)){ $('startCube').textContent = 'This cube takes molecule cards'; $('startCube').hidden = false; }
+  else if(m){ $('startCube').textContent = `This cube: ${m.name}`; $('startCube').hidden = false; getModel(urlCube); }
 });
 
 /* ---------- tag detector ---------- */
@@ -296,19 +308,37 @@ const trackers = new Map();
 class Tracker {
   constructor(cube){
     this.cube = cube; this.prevPose = null; this.lastSeen = 0; this.faces = 0; this.visible = false;
+    // the molecule shown: a cube's own, or for a card cube the card in it (none until one has been seen)
+    this.isBody = cardBodies.has(cube);
+    this.mol = this.isBody ? (lastCard.get(cube) ?? null) : cube;
+    this.cardVote = null; this.cardVotes = 0;
     this.anchor = new THREE.Group(); this.anchor.matrixAutoUpdate = false; this.anchor.visible = false; scene.add(this.anchor);
     this.euro = {valid:false, pos:new THREE.Vector3(), quat:new THREE.Quaternion(), vPos:0, vRot:0, t:0};
     this.shown = {valid:false, pos:new THREE.Vector3(), quat:new THREE.Quaternion()};
     this.chip = document.createElement('div'); this.chip.className = 'chip'; this.chip.hidden = true; $('chips').appendChild(this.chip);
-    const m = catalogue[cube];
-    this.chip.textContent = m ? m.name : `Cube ${cube}`;
+    this.setChip();
     this.sc = null;
     createShowcase(renderer, brand).then(sc => {
       if(this.gone) return;
       this.sc = sc; sc.spinOn = settings.spin; sc.size = settings.molSize / 100; sc.group.scale.x = mirrored ? -1 : 1;
       this.anchor.add(sc.group);
-      if(m) getModel(cube).then(obj => { if(!this.gone && obj) sc.setModel(sc.fit(obj.clone(true))); }).catch(() => { this.failed = true; updateLabel(); });
+      this.loadModel();
     });
+  }
+  setChip(){ const m = catalogue[this.mol]; this.chip.textContent = m ? m.name : this.isBody ? 'Show the card' : `Cube ${this.cube}`; }
+  loadModel(){
+    const mol = this.mol, sc = this.sc; this.failed = false;
+    if(!sc) return;
+    if(!catalogue[mol]){ sc.setModel(null); return; }
+    getModel(mol).then(obj => { if(!this.gone && obj && this.mol === mol) sc.setModel(sc.fit(obj.clone(true))); })
+      .catch(() => { if(this.mol === mol){ this.failed = true; updateLabel(); } });
+  }
+  // a card cube has a (different) card in it: show that molecule, and remember it when the card turns out of sight
+  setMol(mol){
+    if(mol === this.mol) return;
+    this.mol = mol; lastCard.set(this.cube, mol);
+    this.setChip(); this.loadModel();
+    if(this === primary || trackers.size === 1) updateLabel();
   }
   reset(){ this.euro.valid = this.shown.valid = false; this.prevPose = null; }
   euroUpdate(p, q, now){
@@ -341,8 +371,14 @@ function pickPrimary(){
 function updateLabel(){
   const t = primary || [...trackers.values()].sort((a, b) => b.lastSeen - a.lastSeen)[0];
   if(!t){ return; }
-  const m = catalogue[t.cube];
+  const m = catalogue[t.mol];
   $('top').hidden = false;
+  if(t.isBody){
+    $('cubeNo').textContent = t.mol ? `Card · Cube ${t.mol}` : 'Card cube';
+    $('molName').textContent = !t.mol ? 'Turn the cube to show the card' : m ? m.name : 'Unassigned card';
+    $('molInfo').textContent = !t.mol ? '' : !m ? `No molecule is set for cube ${t.mol} in molecules.json.` : t.failed ? `Could not load ${m.file}` : (m.info || '');
+    return;
+  }
   $('cubeNo').textContent = `Cube ${t.cube}`;
   $('molName').textContent = m ? m.name : 'Unassigned cube';
   $('molInfo').textContent = !m ? 'No molecule is set for this cube in molecules.json.' : t.failed ? `Could not load ${m.file}` : (m.info || '');
@@ -437,7 +473,7 @@ async function openCamera(){
   $('startSheet').hidden = true;
   for(const id of ['setBtn', 'hint', 'capture', 'calBtn']) $(id).hidden = false;
   layout(); updateIntrinsics();
-  if(catalogue[urlCube] && !trackers.size){ const t = new Tracker(urlCube); trackers.set(urlCube, t); primary = t; updateLabel(); $('top').classList.add('dim'); }
+  if((catalogue[urlCube] || cardBodies.has(urlCube)) && !trackers.size){ const t = new Tracker(urlCube); trackers.set(urlCube, t); primary = t; updateLabel(); $('top').classList.add('dim'); }
   showTips();
 }
 $('startBtn').addEventListener('click', () => { retries = 0; startCamera(); });
@@ -517,7 +553,7 @@ function trackFrame(){
   detectMs = detectMs ? detectMs * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0;
   if(!settings.far && detail > 640 && detectMs > 45){ detail = 640; detectMs = 0; updateIntrinsics(); }
 
-  // group the tags by cube, best-seen cubes first
+  // group the tags by cube
   const groups = new Map();
   for(const m of found){
     if(m.id < 0) continue;
@@ -525,11 +561,13 @@ function trackFrame(){
     if(!groups.has(c)) groups.set(c, []);
     groups.get(c).push(m);
   }
-  const ranked = [...groups.entries()].map(([c, arr]) => {
+  const entries = [...groups.entries()].map(([c, arr]) => {
     const byFace = {};
     for(const m of arr){ const f = faceOfTag(m.id); if(!byFace[f] || m.hammingDistance < byFace[f].hammingDistance) byFace[f] = m; }
     return [c, Object.entries(byFace).map(([f, m]) => ({id:+f, corners:refineCorners(detector.grey, m.corners)}))];
-  }).sort((a, b) => b[1].length - a[1].length).slice(0, MAX_TRACKED);
+  });
+  const now = performance.now();
+  const { ranked, cardIn } = sortCards(entries, now);
 
   octx.clearRect(0, 0, overlay.width, overlay.height);
   if(settings.outline){
@@ -537,7 +575,6 @@ function trackFrame(){
     for(const m of found){ octx.beginPath(); m.corners.forEach((c, i) => i ? octx.lineTo(c.x, c.y) : octx.moveTo(c.x, c.y)); octx.closePath(); octx.stroke(); }
   }
 
-  const now = performance.now();
   if(calib) calibrateSample(ranked, now);
   for(const [c, markers] of ranked){
     let t = trackers.get(c);
@@ -559,6 +596,15 @@ function trackFrame(){
     t.prevPose = pose; t.lastSeen = now; t.faces = markers.length;
     t.euroUpdate(tmpP, tmpQ, now);
     t.visible = t.anchor.visible = true;
+    if(t.isBody){
+      const card = cardIn.get(c);
+      // change molecule only after a new card has been seen in the cube for a few frames in a row
+      if(card == null || card === t.mol){ t.cardVote = null; t.cardVotes = 0; }
+      else{
+        t.cardVotes = t.cardVote === card ? t.cardVotes + 1 : 1; t.cardVote = card;
+        if(t.cardVotes >= (t.mol ? 3 : 2)) t.setMol(card);
+      }
+    }
   }
   let any = false;
   for(const t of [...trackers.values()]){
@@ -569,6 +615,63 @@ function trackFrame(){
   $('hint').hidden = any; $('top').classList.toggle('dim', !any);
   pickPrimary();
 }
+
+/* ---------- card cubes ----------
+   A card counts only while it sits in a card cube's slot: its tag has to be where that cube's top face is.
+   Spare cards lying on the table are ignored, and a card's top tag inside a body never starts a cube of its own. */
+function projectPt(pose, p){
+  const R = pose.R, t = pose.t;
+  const x = R[0]*p[0] + R[1]*p[1] + R[2]*p[2] + t[0], y = R[3]*p[0] + R[4]*p[1] + R[5]*p[2] + t[1], z = R[6]*p[0] + R[7]*p[1] + R[8]*p[2] + t[2];
+  return z > 0 ? [K.fx * x / z + K.cx, K.fy * y / z + K.cy] : [1e9, 1e9];
+}
+// how far (in pixels) a tag's corners are from where the cube's top face would put them
+function topError(pose, corners){
+  let worst = 0;
+  FACES[4].corners.forEach((p, i) => { const q = projectPt(pose, p); worst = Math.max(worst, Math.hypot(q[0] - corners[i].x, q[1] - corners[i].y)); });
+  return worst;
+}
+function sortCards(entries, now){
+  const cardIn = new Map(), used = new Set(), ranked = [];
+  const tops = entries.filter(([c, mk]) => !cardBodies.has(c) && mk.some(m => m.id === 4));
+  // bodies: only their four side tags exist (their own top and bottom tag IDs are never printed)
+  const bodies = entries.filter(([c]) => cardBodies.has(c)).map(([c, mk]) => [c, mk.filter(m => m.id <= 3)]).filter(([, mk]) => mk.length);
+  if(bodies.length) cardSeenAt = now;
+  for(const [c, mk] of bodies){
+    const t = trackers.get(c);
+    const pose = solveCubePose(mk, K, t && now - t.lastSeen < 300 ? t.prevPose : null);
+    if(pose){
+      const tol = Math.max(5, proc.width / 90);
+      let best = null, be = tol;
+      for(const [cc, cmk] of tops){
+        if(used.has(cc)) continue;
+        const e = topError(pose, cmk.find(m => m.id === 4).corners);
+        if(e < be){ be = e; best = [cc, cmk.find(m => m.id === 4)]; }
+      }
+      if(best){ used.add(best[0]); cardIn.set(c, best[0]); mk.push({id:4, corners:best[1].corners}); }
+    }
+    ranked.push([c, mk]);
+  }
+  // looking straight down at a card cube, only its card may be in view: keep following it if the card is
+  // the one it already has and sits where the cube just was
+  for(const t of trackers.values()){
+    if(!t.isBody || !t.mol || !t.visible || !t.prevPose || groups_has(bodies, t.cube) || used.has(t.mol)) continue;
+    const e = entries.find(([c]) => c === t.mol); if(!e) continue;
+    const top = e[1].find(m => m.id === 4); if(!top || e[1].length > 1) continue;
+    if(topError(t.prevPose, top.corners) < Math.max(8, proc.width / 40)){
+      used.add(t.mol); cardIn.set(t.cube, t.mol); ranked.push([t.cube, [{id:4, corners:top.corners}]]);
+    }
+  }
+  for(const [c, mk0] of entries){
+    if(cardBodies.has(c)) continue;
+    let mk = used.has(c) ? mk0.filter(m => m.id !== 4) : mk0;
+    // while card cubes are about, a top tag on its own may be a spare card: only trust it for a cube already being followed
+    if(mk.length === 1 && mk[0].id === 4 && now - cardSeenAt < CARD_STRICT_MS && !trackers.get(c)?.visible) mk = [];
+    if(mk.length) ranked.push([c, mk]);
+  }
+  ranked.sort((a, b) => b[1].length - a[1].length);
+  return { ranked: ranked.slice(0, MAX_TRACKED), cardIn };
+}
+const groups_has = (list, c) => list.some(([x]) => x === c);
 
 /* ---------- auto-calibrate: find this phone's field of view from the cube's own shape ---------- */
 // With two or three faces in view, only the right field of view makes all their corners fit one cube exactly,
@@ -659,7 +762,7 @@ function endPointer(e){
   if(ptr.size) return;
   if(gesture.kind === 'tap' && performance.now() - gesture.t0 < 400){
     const t = trackerAt(gesture.x0, gesture.y0);
-    if(t) showInfo(t.cube); else hideInfo();
+    if(t && t.mol) showInfo(t.mol); else hideInfo();
   }
   gesture = null;
 }
@@ -762,7 +865,7 @@ function compose(){
     cap.toBlob(b => b && showResult(b, 'photo'), 'image/jpeg', 0.92);
   }
 }
-const fileBase = () => { const m = primary && catalogue[primary.cube]; return 'chemcube' + (m ? '-' + m.name.toLowerCase().replace(/α/g, 'alpha').replace(/β/g, 'beta').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : ''); };
+const fileBase = () => { const m = primary && catalogue[primary.mol]; return 'chemcube' + (m ? '-' + m.name.toLowerCase().replace(/α/g, 'alpha').replace(/β/g, 'beta').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : ''); };
 // Websites can't put pictures in the photo library by themselves. On Android (and computers) a capture is
 // downloaded straight away, and the phone's gallery picks it up. On iPhone and iPad the only way into Photos is
 // the share menu's "Save Image", so the shutter opens that menu at once: the picture is made right here, inside
@@ -858,7 +961,9 @@ $('shareClose').addEventListener('click', () => { $('shareSheet').hidden = true;
 if('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 window.__chemcube = {
-  get cube(){ return primary?.cube ?? null; }, get tracking(){ return [...trackers.values()].some(t => t.visible); },
+  get cube(){ return primary?.cube ?? null; }, get mol(){ return primary?.mol ?? null; }, get tracking(){ return [...trackers.values()].some(t => t.visible); },
+  get trackers(){ return [...trackers.values()].map(t => ({cube:t.cube, mol:t.mol, visible:t.visible, faces:t.faces, body:t.isBody})); },
+  get label(){ return [$('cubeNo').textContent, $('molName').textContent]; },
   get visibleCubes(){ return [...trackers.values()].filter(t => t.visible).map(t => t.cube).sort((a, b) => a - b); },
   get pose(){ const t = primary; return t ? {pos:t.shown.pos.toArray(), quat:t.shown.quat.toArray(), raw:t.prevPose} : null; },
   get mirrored(){ return mirrored; }, get result(){ return result; }, get calibrating(){ return !!calib; }, get detail(){ return detail; },
